@@ -95,12 +95,13 @@ See `worker/.dev.vars.example` and `worker/wrangler.toml.example` for full detai
 
 `wrangler.toml.example` turns on [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) with `[observability] enabled = true`. Keep it on in any production config. Without it, Cloudflare counts errors but throws the messages away, so a failure can't be investigated afterwards.
 
-What gets stored, for 7 days, in your own Cloudflare account:
+What gets stored, for up to 7 days, in your own Cloudflare account:
 
-- one invocation log per request: method, URL, status, duration and Cloudflare request metadata. Cloudflare redacts likely credentials (such as the `Authorization` header) by default;
-- the Worker's own `console.*` lines, which only carry a trace ID, an error code or a scanner field name.
+- one invocation log per request, with the method, the full URL (including any query string a caller adds), the status, the duration and Cloudflare request metadata;
+- the Worker's own `console.*` lines. These carry a trace ID, plus either an error code or a scanner field name with a fixed `cancelled`/`failed` reason. None of them include campaign text;
+- any uncaught exception and its message.
 
-Request bodies (the campaign text you submit) are not stored. On a self-hosted copy, lower `head_sampling_rate` to keep fewer requests, or set `[observability.logs] invocation_logs = false` to keep only the `console.*` lines.
+Workers Logs doesn't capture request bodies on its own, so the campaign text you submit is stored only if code logs it, and the current code doesn't. Don't put credentials or personal data in URLs. On a self-hosted copy, lower `head_sampling_rate` to keep fewer requests, or set `[observability.logs] invocation_logs = false` to keep only the `console.*` lines and exceptions. Billing is by ingested and stored volume against your account's shared Observability allowance.
 
 ## Contributing and AI fixtures
 
