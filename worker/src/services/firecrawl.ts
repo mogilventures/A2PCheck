@@ -5,9 +5,18 @@ export interface PageCrawler {
   scrape(url: string, options: { readonly signal: AbortSignal }): Promise<FirecrawlResult>;
 }
 
+/** Firecrawl v2 scrape endpoint. v1 returns HTTP 410 from Dec 10, 2026 15:00 UTC. */
+export const FIRECRAWL_SCRAPE_URL = 'https://api.firecrawl.dev/v2/scrape';
+
+/** Outbound HTTP seam for the Firecrawl adapter; tests inject a local implementation. */
+export type FirecrawlFetch = (input: string, init: RequestInit) => Promise<Response>;
+
+// Call the global through a wrapper so Workers never sees an unbound `fetch`.
+const globalFetch: FirecrawlFetch = (input, init) => fetch(input, init);
+
 /** Constructs the external Firecrawl adapter at the HTTP composition boundary. */
-export function createFirecrawlCrawler(apiKey: string): PageCrawler {
-  return { scrape: (url, options) => scrapeUrl(url, apiKey, options) };
+export function createFirecrawlCrawler(apiKey: string, fetchImpl: FirecrawlFetch = globalFetch): PageCrawler {
+  return { scrape: (url, options) => scrapeUrl(url, apiKey, options, fetchImpl) };
 }
 
 export interface FirecrawlResult {
@@ -75,7 +84,12 @@ function isPubliclyRoutableUrl(rawUrl: string): boolean {
   return true;
 }
 
-async function scrapeUrl(url: string, apiKey: string, options: { readonly signal: AbortSignal }): Promise<FirecrawlResult> {
+async function scrapeUrl(
+  url: string,
+  apiKey: string,
+  options: { readonly signal: AbortSignal },
+  fetchImpl: FirecrawlFetch,
+): Promise<FirecrawlResult> {
   if (!isPubliclyRoutableUrl(url)) {
     return {
       success: false,
@@ -91,7 +105,7 @@ async function scrapeUrl(url: string, apiKey: string, options: { readonly signal
 
   try {
     signal.throwIfAborted();
-    const response = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const response = await fetchImpl(FIRECRAWL_SCRAPE_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -114,6 +128,7 @@ async function scrapeUrl(url: string, apiKey: string, options: { readonly signal
       };
     }
 
+    // v2 REST keeps the v1 envelope for our usage: { success, data: { markdown } }.
     const parsed = z.object({
       success: z.boolean(),
       data: z.object({ markdown: z.string().optional() }).optional(),

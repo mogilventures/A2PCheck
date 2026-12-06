@@ -25,7 +25,7 @@ const worker = new Miniflare({
     let raw = '';
     for await (const chunk of request) raw += chunk;
     const body = JSON.parse(raw);
-    requests.push({ body, headers: request.headers });
+    requests.push({ body, headers: request.headers, url: `https://${request.headers.host}${request.url}` });
     response.setHeader('Content-Type', 'application/json');
     if (body.formats) {
       if (body.url.endsWith('/missing')) { response.writeHead(404); response.end('{}'); return; }
@@ -93,6 +93,13 @@ try {
   assert.equal(concurrent[4].revisionPack.status, 'available');
   assert(concurrent[4].metadata.scanDurationMs >= 15000 && concurrent[4].metadata.scanDurationMs < 20000);
   assert(concurrent[4].fieldResults.find((field) => field.field === 'privacyPolicy').rationale.includes('cancelled or timed out'));
+  const pageRequests = requests.filter(({ body }) => body.formats);
+  assert(pageRequests.length > 0);
+  for (const { body, headers, url } of pageRequests) {
+    assert.equal(url, 'https://api.firecrawl.dev/v2/scrape');
+    assert.equal(headers.authorization, 'Bearer synthetic-crawl-token');
+    assert.deepEqual(body.formats, ['markdown']);
+  }
   for (const { body, headers } of requests.filter(({ body }) => body.messages)) {
     assert.equal(headers['cf-aig-collect-log'], 'false');
     assert.equal(headers['cf-aig-skip-cache'], 'true');
@@ -106,7 +113,7 @@ try {
   assert(logs.join('\n').includes('Premium tier requested without a valid key'));
   assert(!logs.join('\n').includes('PRIVATE_SENTINEL'));
   assert(!logs.join('\n').includes('synthetic-token'));
-  console.log(`PASS workerd: Quick absent, auth fallback, concurrent Full available/malformed/45s-timeout, RED preserved, privacy headers/logs; ${bundle.outputFiles[0].contents.length} byte bundle.`);
+  console.log(`PASS workerd: Quick absent, auth fallback, concurrent Full available/malformed/45s-timeout, RED preserved, Firecrawl v2 scrape, privacy headers/logs; ${bundle.outputFiles[0].contents.length} byte bundle.`);
   console.log(`Synthetic concurrent Full durations (ms): ${concurrent.map((result) => result.metadata.scanDurationMs).join(', ')}`);
 } finally {
   await worker.dispose();
