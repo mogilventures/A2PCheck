@@ -91,6 +91,17 @@ npm run dev                              # Starts on http://localhost:8787
 
 See `worker/.dev.vars.example` and `worker/wrangler.toml.example` for full details.
 
+### Worker logs (`[observability]`)
+
+`wrangler.toml.example` turns on [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) with `[observability] enabled = true`. Keep it on in any production config. Without it, Cloudflare counts errors but throws the messages away, so a failure can't be investigated afterwards.
+
+What gets stored, for 7 days, in your own Cloudflare account:
+
+- one invocation log per request: method, URL, status, duration and Cloudflare request metadata. Cloudflare redacts likely credentials (such as the `Authorization` header) by default;
+- the Worker's own `console.*` lines, which only carry a trace ID, an error code or a scanner field name.
+
+Request bodies (the campaign text you submit) are not stored. On a self-hosted copy, lower `head_sampling_rate` to keep fewer requests, or set `[observability.logs] invocation_logs = false` to keep only the `console.*` lines.
+
 ## Contributing and AI fixtures
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for offline testing and the explicit, billable command that sequentially refreshes request-bound AI scanner fixtures.

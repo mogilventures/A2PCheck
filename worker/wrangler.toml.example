@@ -2,6 +2,13 @@ name = "a2p-check-api"
 main = "src/index.ts"
 compatibility_date = "2024-12-01"
 
+# Workers Logs: keep error and warning messages (and one log line per request)
+# so production failures can be read, not just counted. Cloudflare keeps them
+# for 7 days. Request bodies are not stored. See README "Worker logs".
+[observability]
+enabled = true
+head_sampling_rate = 1
+
 [[kv_namespaces]]
 binding = "RATE_LIMIT"
 id = "<your-kv-namespace-id>"
