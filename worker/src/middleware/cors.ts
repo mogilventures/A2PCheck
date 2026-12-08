@@ -27,7 +27,7 @@ function warnOnceMissingAllowedOrigins(): void {
   if (warnedMissingAllowedOrigins) return;
   warnedMissingAllowedOrigins = true;
   console.warn(
-    'ALLOWED_ORIGINS is unset or empty; CORS is disabled and browser cross-origin requests will be blocked. Set ALLOWED_ORIGINS in wrangler.toml [vars].'
+    'ALLOWED_ORIGINS is unset or empty; CORS is disabled, so browsers on other origins cannot read API responses. Set ALLOWED_ORIGINS in wrangler.toml [vars].'
   );
 }
 
@@ -75,6 +75,9 @@ export function handlePreflight(request: Request, env: Env): Response {
 export function withCors(response: Response, request: Request, env: Env): Response {
   const origin = request.headers.get('Origin');
   const newResponse = new Response(response.body, response);
+  // The middleware owns the CORS policy: never let a handler's own
+  // Allow-Origin survive for an origin the policy did not allow.
+  newResponse.headers.delete('Access-Control-Allow-Origin');
   applyCorsHeaders(newResponse.headers, corsHeaders(origin, env));
   return newResponse;
 }

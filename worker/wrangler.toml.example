@@ -18,6 +18,6 @@ type = "Text"
 globs = ["**/*.yaml"]
 
 [vars]
-# Browser origins allowed by CORS. Unset or empty turns CORS off (cross-origin browser calls are blocked).
+# Browser origins allowed by CORS. Unset or empty turns CORS off: other origins' pages cannot read responses.
 ALLOWED_ORIGINS = "http://localhost:3000,https://a2pcheck.com,https://www.a2pcheck.com"
 RULES_VERSION = "2026-03-18.1"

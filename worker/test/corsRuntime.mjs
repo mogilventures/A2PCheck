@@ -38,6 +38,8 @@ const preflight = (origin) => ({ method: 'OPTIONS', headers: { Origin: origin, '
 
     const noOrigin = await worker.dispatchFetch('https://worker.test/api/v1/health');
     assert.equal(noOrigin.status, 200);
+    assert.equal(noOrigin.headers.get('Access-Control-Allow-Origin'), null);
+    assert.equal(noOrigin.headers.get('Vary'), 'Origin');
     await noOrigin.arrayBuffer();
 
     const pre = await worker.dispatchFetch('https://worker.test/api/v1/scan', preflight('https://www.a2pcheck.com'));
@@ -48,6 +50,8 @@ const preflight = (origin) => ({ method: 'OPTIONS', headers: { Origin: origin, '
 
     const missing = await worker.dispatchFetch('https://worker.test/nope', { headers: { Origin: 'https://www.a2pcheck.com' } });
     assert.equal(missing.status, 404);
+    assert.equal(missing.headers.get('Access-Control-Allow-Origin'), null);
+    assert.equal(missing.headers.get('Vary'), 'Origin');
     await missing.arrayBuffer();
 
     const joined = logs.join('\n');
@@ -102,7 +106,15 @@ const preflight = (origin) => ({ method: 'OPTIONS', headers: { Origin: origin, '
     const preDenied = await worker.dispatchFetch('https://worker.test/api/v1/scan', preflight('https://evil.test'));
     assert.equal(preDenied.status, 204);
     assert.equal(preDenied.headers.get('Access-Control-Allow-Origin'), null);
+    assert.equal(preDenied.headers.get('Vary'), 'Origin');
     await preDenied.arrayBuffer();
+
+    // Error path: CORS headers survive a 404 for an allowed origin.
+    const missing = await worker.dispatchFetch('https://worker.test/nope', { headers: { Origin: 'https://www.a2pcheck.com' } });
+    assert.equal(missing.status, 404);
+    assert.equal(missing.headers.get('Access-Control-Allow-Origin'), 'https://www.a2pcheck.com');
+    assert.equal(missing.headers.get('Vary'), 'Origin');
+    await missing.arrayBuffer();
 
     assert(!logs.join('\n').includes('ALLOWED_ORIGINS is unset or empty'));
   } finally {

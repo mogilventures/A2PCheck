@@ -165,6 +165,15 @@ describe('CORS middleware (issue #1)', () => {
       expect(mergeVary('*', 'Origin')).toBe('*');
     });
 
+    it('drops a handler-set Allow-Origin when the policy denies the origin', async () => {
+      const { withCors } = await loadCors();
+      const upstream = () => new Response('ok', { headers: { 'Access-Control-Allow-Origin': '*' } });
+      expect(withCors(upstream(), request('https://evil.test'), env('https://a2pcheck.com')).headers.get('Access-Control-Allow-Origin')).toBeNull();
+      expect(withCors(upstream(), request('https://evil.test'), env(undefined)).headers.get('Access-Control-Allow-Origin')).toBeNull();
+      expect(withCors(upstream(), request(null), env('*')).headers.get('Access-Control-Allow-Origin')).toBeNull();
+      expect(withCors(upstream(), request('https://a2pcheck.com'), env('https://a2pcheck.com')).headers.get('Access-Control-Allow-Origin')).toBe('https://a2pcheck.com');
+    });
+
     it('preserves status and other upstream headers', async () => {
       const { withCors } = await loadCors();
       const upstream = new Response('{}', { status: 429, headers: { 'Retry-After': '30', 'Content-Type': 'application/json' } });
