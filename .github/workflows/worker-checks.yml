@@ -1,0 +1,51 @@
+name: Worker checks
+
+on:
+  pull_request:
+    paths:
+      - worker/**
+      - .github/workflows/worker-checks.yml
+  push:
+    branches: [main]
+    paths:
+      - worker/**
+      - .github/workflows/worker-checks.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  worker:
+    # Offline checks only: synthetic upstreams, no secrets, no Cloudflare account.
+    # The dry-run builds the deploy bundle from the example config and uploads nothing.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      # Includes a real 45-second deadline check in workerd.
+      - run: npm run test:worker
+      - name: Wrangler dry-run build (example config, nothing uploaded)
+        run: |
+          cp wrangler.toml.example wrangler.toml
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-dry-run"
+          test -s "$RUNNER_TEMP/worker-dry-run/index.js"
