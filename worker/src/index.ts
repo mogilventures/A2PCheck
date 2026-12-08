@@ -1,4 +1,4 @@
-import { AutoRouter, cors, error, json, IRequest } from 'itty-router';
+import { AutoRouter, error, json, IRequest } from 'itty-router';
 import type { Env, CallerContext, ErrorResponse } from './types';
 import { campaignInputSchema } from './validators/campaignInput';
 import { handlePreflight, withCors } from './middleware/cors';

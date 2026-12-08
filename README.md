@@ -86,7 +86,7 @@ npm run dev                              # Starts on http://localhost:8787
 
 | Variable | Description |
 |---|---|
-| `ALLOWED_ORIGINS` | Comma-separated CORS origins |
+| `ALLOWED_ORIGINS` | Comma-separated browser origins allowed by CORS (`*` allows any). If unset or empty, CORS is off: the API still answers, but browsers on other origins are blocked and the worker logs a warning once per instance. |
 | `RULES_VERSION` | Scanner rules version string |
 
 See `worker/.dev.vars.example` and `worker/wrangler.toml.example` for full details.
