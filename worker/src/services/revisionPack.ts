@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod'; // not `{ z }`: that form bundles every zod locale
 import type { FieldResult, ScanRequest } from '../types';
 import { MODELS, runAiAnalysis } from './ai';
 import type { AiGateway } from './ai';

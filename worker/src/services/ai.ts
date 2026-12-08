@@ -1,6 +1,4 @@
-import { z } from 'zod';
-import type { ZodSchema } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
+import * as z from 'zod'; // not `{ z }`: that form bundles every zod locale
 
 /** A chat message accepted by the configured AI provider. */
 export interface AiMessage {
@@ -40,16 +38,25 @@ export type AiCompletionRequest = (typeof modelPolicies)[number] & {
     readonly json_schema: {
       readonly name: 'scan_result';
       readonly strict: true;
-      readonly schema: ReturnType<typeof zodToJsonSchema>;
+      readonly schema: Record<string, unknown>;
     };
   };
 };
+
+/**
+ * Inline JSON Schema (draft-07, no `$schema` dialect key, no `$ref`s) derived from a runtime parser.
+ * Shared by provider constrained output and the OpenAPI RevisionPack contract test.
+ */
+export function toProviderJsonSchema(schema: z.ZodType): Record<string, unknown> {
+  const { $schema: _dialect, ...jsonSchema } = z.toJSONSchema(schema, { target: 'draft-07', reused: 'inline', io: 'output' });
+  return jsonSchema;
+}
 
 /** Build a policy-complete request, or reject an unevaluated/unknown model identifier. */
 export function createAiCompletionRequest(
   messages: readonly AiMessage[],
   model: string,
-  schema: ZodSchema = aiResultSchema,
+  schema: z.ZodType = aiResultSchema,
   options: { readonly maxTokens?: 1024 | 4096 } = {},
 ): AiCompletionRequest | null {
   const policy = modelPolicies.find((candidate) => candidate.model === model);
@@ -57,9 +64,8 @@ export function createAiCompletionRequest(
   if (policy.model === 'anthropic/claude-sonnet-4-6' || policy.model === 'anthropic/claude-opus-4.8') {
     // Claude's JSON-object mode returned fenced Markdown in the live bake-off.
     // Derive its native constrained output schema from the same runtime parser.
-    const { $schema: _dialect, ...jsonSchema } = zodToJsonSchema(schema, { $refStrategy: 'none' });
     return { ...policy, messages, max_tokens: options.maxTokens ?? 1024,
-      response_format: { type: 'json_schema', json_schema: { name: 'scan_result', strict: true, schema: jsonSchema } },
+      response_format: { type: 'json_schema', json_schema: { name: 'scan_result', strict: true, schema: toProviderJsonSchema(schema) } },
     };
   }
   return { ...policy, messages, max_tokens: options.maxTokens ?? 1024, response_format: { type: 'json_object' } };
@@ -148,7 +154,7 @@ export function createOpenRouterAiGateway(
 export async function runAiAnalysis<T>(
   gateway: AiGateway,
   messages: readonly AiMessage[],
-  schema: ZodSchema<T>,
+  schema: z.ZodType<T>,
   model: string = DEFAULT_MODEL,
   retries = 1,
   options: { readonly signal?: AbortSignal; readonly maxTokens?: 1024 | 4096 } = {},

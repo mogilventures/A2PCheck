@@ -23,8 +23,8 @@ prose extraction converts invalid responses into apparent schema successes.
 
 Claude's JSON-object mode returned fenced Markdown in the gateway baseline despite
 JSON-only prompts. Native `json_schema` fixes the request rather than relaxing the
-parser. `zod-to-json-schema` derives that schema from the existing Zod 3 parser;
-there is no hand-maintained second result schema. Runtime validation still runs.
+parser. Zod 4's `z.toJSONSchema` (draft-07, inlined) derives that schema from the
+existing parser; there is no hand-maintained second result schema. Runtime validation still runs.
 
 ## Hosting and privacy policy
 
