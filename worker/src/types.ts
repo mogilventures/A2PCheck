@@ -102,7 +102,11 @@ export interface Env {
   AI_GATEWAY_URL: string;
   RATE_LIMIT: KVNamespace;
   FIRECRAWL_API_KEY: string;
-  ALLOWED_ORIGINS: string;
+  /**
+   * Comma-separated browser origins allowed by CORS (`*` echoes any origin).
+   * Unset or empty disables CORS (fails closed) instead of crashing; see #1.
+   */
+  ALLOWED_ORIGINS?: string;
   RULES_VERSION: string;
   /**
    * Optional shared secret that gates the `X-AI-Tier: premium` upgrade.

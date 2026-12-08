@@ -7,7 +7,7 @@
     "deploy": "wrangler deploy",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:worker": "node test/revisionPackRuntime.mjs",
+    "test:worker": "node test/corsRuntime.mjs && node test/revisionPackRuntime.mjs",
     "fixtures:ai:record": "vite-node test/recordAiFixtures.ts",
     "eval:ai": "vite-node test/evaluateAiModels.ts",
     "eval:revision-pack": "vite-node test/evaluateRevisionPack.ts",
