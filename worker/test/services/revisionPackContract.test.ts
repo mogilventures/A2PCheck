@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
+import { toProviderJsonSchema } from '../../src/services/ai';
 import { revisionPackSchema } from '../../src/services/revisionPack';
 
 const specShape = z.object({ components: z.object({ schemas: z.object({
@@ -13,7 +13,7 @@ const specShape = z.object({ components: z.object({ schemas: z.object({
 describe('revision pack OpenAPI contract', () => {
   it('matches the runtime schema exactly and remains optional on the shared response', async () => {
     const spec = specShape.parse(parse(await readFile(new URL('../../openapi.yaml', import.meta.url), 'utf8')));
-    const { $schema: _dialect, ...runtimeSchema } = zodToJsonSchema(revisionPackSchema, { $refStrategy: 'none' });
+    const runtimeSchema = toProviderJsonSchema(revisionPackSchema);
     expect(spec.components.schemas.RevisionPack).toEqual(runtimeSchema);
     expect(spec.components.schemas.ScanResponse.required).not.toContain('revisionPack');
     expect(spec.components.schemas.ScanResponse.properties.revisionPack.$ref).toBe('#/components/schemas/RevisionPack');

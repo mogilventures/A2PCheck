@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod'; // not `{ z }`: that form bundles every zod locale
 
 /** Page retrieval seam; every request belongs to the caller's cancellation lifetime. */
 export interface PageCrawler {

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod'; // not `{ z }`: that form bundles every zod locale
 import { VALID_USE_CASES } from '../utils/useCases';
 
 const urlSchema = z
@@ -18,9 +18,13 @@ const urlSchema = z
   )
   .optional();
 
+// Bounded so zod rejects an oversized list before validating each element
+// (GHSA-mrhx-c7xc-m3w5). 50 is far above any real campaign's keyword list.
+const keywordsSchema = z.array(z.string()).max(50, 'Maximum 50 keywords').optional();
+
 export const campaignInputSchema = z.object({
   useCaseType: z.enum([...VALID_USE_CASES] as [string, ...string[]], {
-    errorMap: () => ({ message: `Must be one of: ${VALID_USE_CASES.join(', ')}` }),
+    error: () => `Must be one of: ${VALID_USE_CASES.join(', ')}`,
   }),
   campaignDescription: z
     .string()
@@ -38,9 +42,9 @@ export const campaignInputSchema = z.object({
   privacyPolicyUrl: urlSchema,
   websiteUrl: urlSchema,
   termsOfServiceUrl: urlSchema,
-  optInKeywords: z.array(z.string()).optional(),
-  optOutKeywords: z.array(z.string()).optional(),
-  helpKeywords: z.array(z.string()).optional(),
+  optInKeywords: keywordsSchema,
+  optOutKeywords: keywordsSchema,
+  helpKeywords: keywordsSchema,
   optInMessage: z.string().optional(),
   optOutMessage: z.string().optional(),
   helpMessage: z.string().optional(),

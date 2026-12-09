@@ -24,7 +24,7 @@ const requestSchema = z.object({
   response_format: z.union([
     z.object({ type: z.literal('json_object') }).strict(),
     z.object({ type: z.literal('json_schema'), json_schema: z.object({
-      name: z.literal('scan_result'), strict: z.literal(true), schema: z.record(z.unknown()),
+      name: z.literal('scan_result'), strict: z.literal(true), schema: z.record(z.string(), z.unknown()),
     }).strict() }).strict(),
   ]),
 }).strict().transform((request, ctx) => {
