@@ -9,46 +9,62 @@ class CapturedLog extends Log {
 }
 const requests = [];
 const bundle = await build({ entryPoints: ['src/index.ts'], bundle: true, format: 'esm', platform: 'browser', target: 'es2022', loader: { '.yaml': 'text' }, write: false });
+const textBindings = {
+  AI_GATEWAY_URL: 'https://gateway.synthetic.test/chat/completions', CF_AIG_TOKEN: 'synthetic-token',
+  FIRECRAWL_API_KEY: 'synthetic-crawl-token', PREMIUM_API_KEY: 'synthetic-premium-key',
+  RULES_VERSION: 'synthetic', ALLOWED_ORIGINS: 'https://synthetic.test',
+};
 const worker = new Miniflare({
-  modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2024-12-01', kvNamespaces: ['RATE_LIMIT'],
   log: new CapturedLog(LogLevel.DEBUG),
-  handleRuntimeStdio: (stdout, stderr) => {
-    stdout.on('data', (chunk) => logs.push(String(chunk)));
-    stderr.on('data', (chunk) => logs.push(String(chunk)));
-  },
-  bindings: {
-    AI_GATEWAY_URL: 'https://gateway.synthetic.test/chat/completions', CF_AIG_TOKEN: 'synthetic-token',
-    FIRECRAWL_API_KEY: 'synthetic-crawl-token', PREMIUM_API_KEY: 'synthetic-premium-key',
-    RULES_VERSION: 'synthetic', ALLOWED_ORIGINS: 'https://synthetic.test',
-  },
-  outboundService: { node: async (request, response) => {
-    let raw = '';
-    for await (const chunk of request) raw += chunk;
-    const body = JSON.parse(raw);
-    requests.push({ body, headers: request.headers, url: `https://${request.headers.host}${request.url}` });
-    response.setHeader('Content-Type', 'application/json');
-    if (body.formats) {
-      if (body.url.endsWith('/missing')) { response.writeHead(404); response.end('{}'); return; }
-      if (body.url.endsWith('/slow')) { response.writeHead(200); response.write('{'); return; }
-      response.end(JSON.stringify({ success: true, data: { markdown: 'Synthetic policy mentions messaging.' } }));
-      return;
-    }
-    const synthesis = body.max_tokens === 4096;
-    const payload = synthesis ? JSON.parse(body.messages[1].content) : undefined;
-    if (synthesis && payload.campaign.businessName === 'STALL_PRIVATE_SENTINEL') {
-      // Deliberately never finish the upstream response. workerd must abort its
-      // fetch and return the completed field checks at the real 45-second deadline.
-      return;
-    }
-    const content = synthesis
-      ? payload.campaign.businessName === 'MALFORMED_PRIVATE_SENTINEL' ? { unexpected: true } : {
-        actions: payload.findings.filter((finding) => finding.tier !== 'GREEN').map(({ field }) => ({
-          field, instruction: 'Review the original evidence and provide missing campaign facts.', kind: 'provide_information',
-        })), replacements: [],
-      }
-      : { tier: 'YELLOW', rationale: 'Synthetic field evidence.', issues: [], suggestions: [] };
-    response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(content) } }] }));
-  } },
+  handleStructuredLogs: ({ message }) => logs.push(message),
+  workers: [{
+    config: {
+      name: 'a2p-check-api',
+      compatibilityDate: '2024-12-01',
+      manifest: {
+        mainModule: 'index.mjs',
+        modulesRoot: process.cwd(),
+        modules: { 'index.mjs': { type: 'esm', contents: bundle.outputFiles[0].text } },
+      },
+      env: {
+        RATE_LIMIT: { type: 'kv', id: 'RATE_LIMIT' },
+        ...Object.fromEntries(Object.entries(textBindings).map(([key, value]) => [key, { type: 'text', value }])),
+      },
+    },
+    dev: {
+      outboundService: {
+        type: 'node-handler',
+        handler: async (request, response) => {
+          let raw = '';
+          for await (const chunk of request) raw += chunk;
+          const body = JSON.parse(raw);
+          requests.push({ body, headers: request.headers, url: `https://${request.headers.host}${request.url}` });
+          response.setHeader('Content-Type', 'application/json');
+          if (body.formats) {
+            if (body.url.endsWith('/missing')) { response.writeHead(404); response.end('{}'); return; }
+            if (body.url.endsWith('/slow')) { response.writeHead(200); response.write('{'); return; }
+            response.end(JSON.stringify({ success: true, data: { markdown: 'Synthetic policy mentions messaging.' } }));
+            return;
+          }
+          const synthesis = body.max_tokens === 4096;
+          const payload = synthesis ? JSON.parse(body.messages[1].content) : undefined;
+          if (synthesis && payload.campaign.businessName === 'STALL_PRIVATE_SENTINEL') {
+            // Deliberately never finish the upstream response. workerd must abort its
+            // fetch and return the completed field checks at the real 45-second deadline.
+            return;
+          }
+          const content = synthesis
+            ? payload.campaign.businessName === 'MALFORMED_PRIVATE_SENTINEL' ? { unexpected: true } : {
+              actions: payload.findings.filter((finding) => finding.tier !== 'GREEN').map(({ field }) => ({
+                field, instruction: 'Review the original evidence and provide missing campaign facts.', kind: 'provide_information',
+              })), replacements: [],
+            }
+            : { tier: 'YELLOW', rationale: 'Synthetic field evidence.', issues: [], suggestions: [] };
+          response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(content) } }] }));
+        },
+      },
+    },
+  }],
 });
 const campaign = {
   useCaseType: 'MARKETING', businessName: 'PRIVATE_SENTINEL',
