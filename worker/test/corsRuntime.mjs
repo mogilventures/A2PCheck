@@ -12,14 +12,27 @@ function startWorker(extraBindings, logs) {
   class CapturedLog extends Log {
     logWithLevel(_level, message) { logs.push(message); }
   }
+  const env = {
+    RATE_LIMIT: { type: 'kv', id: 'RATE_LIMIT' },
+    ...Object.fromEntries(
+      Object.entries({ ...baseBindings, ...extraBindings }).map(([key, value]) => [key, { type: 'text', value }]),
+    ),
+  };
   return new Miniflare({
-    modules: true, script, compatibilityDate: '2024-12-01', kvNamespaces: ['RATE_LIMIT'],
     log: new CapturedLog(LogLevel.DEBUG),
-    handleRuntimeStdio: (stdout, stderr) => {
-      stdout.on('data', (chunk) => logs.push(String(chunk)));
-      stderr.on('data', (chunk) => logs.push(String(chunk)));
-    },
-    bindings: { ...baseBindings, ...extraBindings },
+    handleStructuredLogs: ({ message }) => logs.push(message),
+    workers: [{
+      config: {
+        name: 'a2p-check-api',
+        compatibilityDate: '2024-12-01',
+        manifest: {
+          mainModule: 'index.mjs',
+          modulesRoot: process.cwd(),
+          modules: { 'index.mjs': { type: 'esm', contents: script } },
+        },
+        env,
+      },
+    }],
   });
 }
 
