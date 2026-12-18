@@ -2,12 +2,9 @@ import { ScanRequest, FieldResult, FieldIssue, FixSuggestion } from '../types';
 
 const DISPLAY_NAME = 'Opt-Out / Revocation Handling';
 
-// Per se reasonable revocation keywords (FCC 47 CFR §64.1200(a)(10)-(12)) plus
-// Twilio-style STOPALL/OPTOUT. Surfaced as a readiness suggestion, not a hard rule.
 const STANDARD_KEYWORDS =
   'STOP, QUIT, END, REVOKE, OPT OUT, CANCEL, UNSUBSCRIBE (plus STOPALL/OPTOUT for Twilio-style handling)';
 
-// Signals that a confirmation message actually acknowledges the unsubscribe.
 const ACK_SIGNALS = [
   'unsubscribed',
   'opted out',
@@ -19,11 +16,8 @@ const ACK_SIGNALS = [
   'canceled',
 ];
 
-// Promotional language that should not appear in a one-time opt-out confirmation.
 const PROMO_TERMS = ['sale', 'discount', 'offer', 'shop', 'buy', 'save', 'deal', 'coupon', 'promo'];
 
-// Uppercase + strip non-alphanumerics so "stop", "STOP." and "Stop!" all match,
-// while keeping STOPALL distinct from STOP.
 function normalizeKeyword(k: string): string {
   return k.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
@@ -65,7 +59,6 @@ export function scanOptOut(input: ScanRequest): FieldResult {
   const suggestions: FixSuggestion[] = [];
   const optOutMessage = input.optOutMessage?.trim();
 
-  // Rule 2: STOP configured but no confirmation message.
   if (!optOutMessage) {
     issues.push({
       severity: 'warning',
@@ -79,7 +72,6 @@ export function scanOptOut(input: ScanRequest): FieldResult {
   } else {
     const lower = optOutMessage.toLowerCase();
 
-    // Rule 3: confirmation does not clearly acknowledge the unsubscribe.
     if (!ACK_SIGNALS.some((s) => lower.includes(s))) {
       issues.push({
         severity: 'warning',
@@ -92,7 +84,6 @@ export function scanOptOut(input: ScanRequest): FieldResult {
       });
     }
 
-    // Rule 4: confirmation looks promotional.
     const promoHits = PROMO_TERMS.filter((t) => new RegExp(`\\b${t}\\b`, 'i').test(optOutMessage));
     if (promoHits.length > 0) {
       issues.push({
@@ -107,7 +98,6 @@ export function scanOptOut(input: ScanRequest): FieldResult {
     }
   }
 
-  // Rule 5: no user-facing messaging mentions STOP.
   const userFacing = [
     ...(input.sampleMessages ?? []),
     input.optInMessage,
@@ -126,7 +116,6 @@ export function scanOptOut(input: ScanRequest): FieldResult {
     });
   }
 
-  // General readiness reminder, always surfaced once STOP is configured.
   suggestions.push({
     issue: 'Revocation readiness',
     fix: `Honor opt-outs promptly and no later than 10 business days, and support standard revocation keywords: ${STANDARD_KEYWORDS}.`,

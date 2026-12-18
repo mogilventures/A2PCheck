@@ -4,13 +4,8 @@ import type {
   AiGatewayResponse,
 } from '../../src/services/ai';
 
-/** One scripted gateway outcome: a provider response, or a thrown transport error. */
 export type FakeAiOutcome = AiGatewayResponse | Error;
 
-/**
- * Injected fake for scanner unit tests. It records every request and replays
- * scripted outcomes in order, so no test reaches a real AI provider.
- */
 export class FakeAiGateway implements AiGateway {
   readonly requests: AiCompletionRequest[] = [];
 
@@ -29,12 +24,10 @@ export class FakeAiGateway implements AiGateway {
   }
 }
 
-/** A successful provider envelope whose message content is the given raw string. */
 export function aiContentResponse(content: string): AiGatewayResponse {
   return { ok: true, status: 200, body: { choices: [{ message: { content } }] } };
 }
 
-/** A successful provider envelope carrying a scanner verdict as JSON content. */
 export function aiVerdictResponse(verdict: {
   readonly tier: 'RED' | 'YELLOW' | 'GREEN';
   readonly issues: readonly string[];
@@ -44,5 +37,4 @@ export function aiVerdictResponse(verdict: {
   return aiContentResponse(JSON.stringify(verdict));
 }
 
-/** What the orchestrator's deadline-bound gateway returns once the scan times out. */
 export const aiTimeoutResponse: AiGatewayResponse = { ok: false, status: 408, body: null };

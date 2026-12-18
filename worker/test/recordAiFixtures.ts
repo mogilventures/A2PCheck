@@ -35,12 +35,9 @@ async function atomicWriteFixture(scannerCase: AiScannerCase, exchange: Recorded
 }
 
 async function main(): Promise<void> {
-  // This guard intentionally runs before network calls, directory creation, or fixture writes.
   const config = requireCredentials();
   const productionGateway = createOpenRouterAiGateway(config, { signal: AbortSignal.timeout(10 * 60_000) });
 
-  // Collection is deliberately sequential to avoid bursting a billable provider. It must
-  // fully succeed before this command begins any fixture write.
   const pendingWrites = await collectValidatedAiFixtures(productionGateway, aiScannerCases);
   for (const { scannerCase } of pendingWrites) {
     console.log(`Validated ${scannerCase.scanner}/${scannerCase.fixtureCase}`);

@@ -8,7 +8,6 @@ export function scanContentFlags(input: ScanRequest): FieldResult {
   const suggestions: FixSuggestion[] = [];
   const allMessages = input.sampleMessages.join(' ');
 
-  // Check: embedded links declared vs detected
   const hasLinks = URL_REGEX.test(allMessages);
   if (hasLinks && input.embeddedLinks === false) {
     issues.push({
@@ -21,7 +20,6 @@ export function scanContentFlags(input: ScanRequest): FieldResult {
     });
   }
 
-  // Check: embedded phone numbers declared vs detected
   const hasPhones = PHONE_REGEX.test(allMessages);
   if (hasPhones && input.embeddedPhoneNumbers === false) {
     issues.push({
@@ -34,7 +32,6 @@ export function scanContentFlags(input: ScanRequest): FieldResult {
     });
   }
 
-  // Check: description length
   const descLen = input.campaignDescription.trim().length;
   if (descLen < 40) {
     issues.push({

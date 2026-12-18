@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFirecrawlCrawler, FIRECRAWL_SCRAPE_URL, type FirecrawlFetch } from '../../src/services/firecrawl';
 
-// Offline adapter contract: an injected fetch seam stands in for the Firecrawl API.
-// No live Firecrawl traffic and no global fetch patching.
-
 interface RecordedRequest {
   readonly input: string;
   readonly init: RequestInit;
@@ -19,7 +16,6 @@ function harness(respond: (request: RecordedRequest) => Promise<Response> | Resp
   return { requests, crawler: createFirecrawlCrawler('synthetic-crawl-token', fetchImpl) };
 }
 
-/** Never settles until the request's signal aborts, like a stalled upstream. */
 function stalled({ init }: RecordedRequest): Promise<Response> {
   return new Promise((_resolve, reject) => {
     const signal = init.signal!;

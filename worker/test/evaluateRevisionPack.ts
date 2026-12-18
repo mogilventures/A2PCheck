@@ -37,8 +37,6 @@ async function main() {
     { name: 'red-missing-facts', expectedTier: 'RED', input: campaignInputSchema.parse({ ...base, optOutKeywords: ['CANCEL'], messageFlow: 'Customers consent.',
       sampleMessages: ['Save 10% on our cotton towels this week. Shop https://brightmarket.example/towels. Reply STOP to unsubscribe.', 'Get 15% off our cotton bath towels this week. Shop https://brightmarket.example/bath-towels. Reply STOP to unsubscribe.'] }) },
   ];
-  // Three fixed concurrent scans exercise the actual orchestration and one global
-  // deadline per scan. Crawled pages are synthetic; Firecrawl latency is not measured.
   const results = await Promise.all(cases.map(async (testCase) => {
     const calls: { synthesis: boolean; status: number; durationMs: number; provider: string | null; cost: number | null; syntheticDraft?: string }[] = [];
     const transport = createOpenRouterAiGateway({ url, token });
@@ -48,7 +46,6 @@ async function main() {
       const metadata = metadataSchema.safeParse(response.body);
       calls.push({ synthesis: request.max_tokens === 4096, status: response.status, durationMs: Date.now() - started,
         provider: metadata.success ? metadata.data.provider ?? null : null,
-        // Only this built-in synthetic evaluator retains synthesis for human review, never production logs.
         syntheticDraft: request.max_tokens === 4096 && metadata.success ? metadata.data.choices?.[0]?.message.content : undefined,
         cost: metadata.success ? (metadata.data.usage?.is_byok ? metadata.data.usage.cost_details?.upstream_inference_cost : metadata.data.usage?.cost) ?? null : null });
       return response;

@@ -9,14 +9,12 @@ import type {
 import { aiReplayFixtureSchema } from './aiFixtureSchema';
 import type { AiReplayFixture } from './aiFixtureSchema';
 
-/** Parses one checked-in fixture and replays it only for its exact bound request. */
 export class FixtureReplayAiGateway implements AiGateway {
   private requestCount = 0;
   private mismatch: string | undefined;
 
   private constructor(private readonly fixture: AiReplayFixture) {}
 
-  /** Loads and parses a fixture for one scanner case. */
   static async load(scanner: string, fixtureCase: string): Promise<FixtureReplayAiGateway> {
     const fixturePath = path.resolve('test', 'fixtures', 'ai', scanner, `${fixtureCase}.json`);
     const serialized = await readFile(fixturePath, 'utf8');
@@ -24,7 +22,6 @@ export class FixtureReplayAiGateway implements AiGateway {
     return new FixtureReplayAiGateway(aiReplayFixtureSchema.parse(decoded));
   }
 
-  /** Returns the fixture response only when the complete production request matches exactly. */
   async complete(request: AiCompletionRequest): Promise<AiGatewayResponse> {
     this.requestCount += 1;
     if (!isDeepStrictEqual(request, this.fixture.request)) {
@@ -39,7 +36,6 @@ export class FixtureReplayAiGateway implements AiGateway {
     return this.fixture.response;
   }
 
-  /** Fails the test if replay did not make exactly one matching gateway request. */
   assertSatisfied(): void {
     if (this.mismatch !== undefined) {
       throw new Error(this.mismatch);

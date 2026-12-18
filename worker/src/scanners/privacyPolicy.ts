@@ -67,7 +67,6 @@ export async function scanPrivacyPolicy(
     };
   }
 
-  // AI analysis of the crawled content
   const result = await runAiAnalysis<AiResult>(
     gateway,
     [

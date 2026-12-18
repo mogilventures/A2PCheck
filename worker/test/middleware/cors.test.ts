@@ -3,7 +3,6 @@ import type { Env } from '../../src/types';
 
 type CorsModule = typeof import('../../src/middleware/cors');
 
-// Fresh module per test so the warn-once flag does not leak between cases.
 async function loadCors(): Promise<CorsModule> {
   vi.resetModules();
   return import('../../src/middleware/cors');

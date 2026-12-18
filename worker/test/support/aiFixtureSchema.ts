@@ -28,7 +28,6 @@ const requestSchema = z.object({
     }).strict() }).strict(),
   ]),
 }).strict().transform((request, ctx) => {
-  // ponytail: these are aiResultSchema field fixtures; give revision-pack fixtures their own schema binding.
   const expected = createAiCompletionRequest(request.messages, request.model);
   if (expected === null || !isDeepStrictEqual(request, expected)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixture request violates model policy' });
@@ -46,7 +45,6 @@ const minimalResponseBodySchema = z.object({
   ).min(1),
 }).strict();
 
-/** Parses successful provider responses while discarding provider-only metadata. */
 export const recordableAiGatewayResponseSchema = z.object({
   ok: z.literal(true),
   status: successfulHttpStatusSchema,
@@ -60,7 +58,6 @@ export const recordableAiGatewayResponseSchema = z.object({
   }),
 });
 
-/** Parses the strict, metadata-free exchange shape stored in replay fixtures. */
 export const aiReplayFixtureSchema = z.object({
   request: requestSchema,
   response: z.object({

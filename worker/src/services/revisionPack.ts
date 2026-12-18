@@ -1,4 +1,4 @@
-import * as z from 'zod'; // not `{ z }`: that form bundles every zod locale
+import * as z from 'zod';
 import type { FieldResult, ScanRequest } from '../types';
 import { MODELS, runAiAnalysis } from './ai';
 import type { AiGateway } from './ai';
@@ -9,7 +9,6 @@ const targetField = z.enum(['campaignDescription', 'sampleMessages', 'messageFlo
 const replacementText = z.string().min(1).max(4096);
 const disclaimer = 'This pack improves submission readiness, not a guarantee of TCR or carrier approval. Review every change and re-scan before submission; original findings remain authoritative.';
 
-/** Bounded wire contract; unavailable packs never carry draft synthesis. */
 export const revisionPackSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('available'),
@@ -38,7 +37,6 @@ export const revisionPackSchema = z.discriminatedUnion('status', [
   }).strict(),
 ]);
 
-/** Full-scan revision result, inferred from its runtime boundary parser. */
 export type RevisionPack = z.infer<typeof revisionPackSchema>;
 
 const draftSchema = z.object({
@@ -62,7 +60,6 @@ Optional replacements are SOURCE COMPOSITIONS, not free-form generated prose. Ne
 For campaignDescription or messageFlow supply one row; for sampleMessages supply one row per original message, in original order. The ONLY supported sample-message change is adding the submitted businessName block to a message missing brand identification. When the findings identify missing brand identification and businessName is provided, include this safe brand-only replacement; leave any other issues as unresolved actions. Use ["businessName", "sampleMessages.0"] etc.; NEVER append subscription confirmations, other messages, URLs or policy text to samples. Do not change GREEN fields. Do not propose unchanged replacements. Do not duplicate content already present. Do not assemble contradictory blocks.
 If fixing a field requires deleting, changing or inventing a fact, do not provide a replacement: give an actionable human-review or provide_information step instead. All replacements require human review and verification. No approval guarantees.`;
 
-/** Synthesizes actions without letting generated text become ungrounded replacement copy. */
 export async function createRevisionPack(
   input: ScanRequest,
   findings: readonly FieldResult[],
@@ -88,7 +85,6 @@ export async function createRevisionPack(
     sampleMessages: input.sampleMessages.map((_, index) => [`sampleMessages.${index}`, 'businessName']),
   };
   const payload = JSON.stringify({ campaign: input, findings, sources: Object.fromEntries(sources), allowedReplacementSources });
-  // ponytail: bounded complete blocks, not paraphrases; richer rewrites need a separately evaluated grounding contract.
   if (payload.length > 60000) return { status: 'unavailable', reason: 'input_too_large' };
 
   const draft = risks.length === 0 ? { actions: [], replacements: [] } : await runAiAnalysis(
@@ -113,8 +109,6 @@ export async function createRevisionPack(
     for (const [index, ids] of replacement.sourceIds.entries()) {
       const original = originals[index];
       if (ids.filter((id) => id === original).length !== 1 || new Set(ids).size !== ids.length) return invalid;
-      // Retain complete originals, including every qualifier and negative statement.
-      // Other samples must not be merged, and existing facts cannot be overwritten.
       const allowed = replacement.field === 'sampleMessages'
         ? allowedReplacementSources.sampleMessages[index] : allowedReplacementSources[replacement.field];
       if (ids.some((id) => !sources.has(id) || !allowed.includes(id))) return invalid;
