@@ -30,8 +30,6 @@ async function main(): Promise<void> {
   }
 
   const reports = [];
-  // Sequential by design: the production gateway has a 50-request/minute limit.
-  // A modest minimum case interval also leaves room for ordinary production traffic.
   for (const model of models) {
     const cases = [];
     for (let repetition = 1; repetition <= repetitions; repetition++) {
@@ -58,7 +56,6 @@ async function main(): Promise<void> {
         const result = await evaluateQuickScan(gateway, request, model, expectedTier, () => performance.now());
         quickScans.push({ fixture, ...result });
       } finally { clearTimeout(timer); controller.abort(); }
-      // Quick runs five AI field checks concurrently; do not immediately burst another scan.
       await new Promise((resolve) => setTimeout(resolve, 10_000));
     }
 
@@ -81,7 +78,6 @@ async function main(): Promise<void> {
       }, cases, quickScans,
     });
   }
-  // Explicit local artifact: synthetic rewrites are for reviewed quality comparisons, not analytics.
   await writeFile(output, JSON.stringify({ evaluatedAt: new Date().toISOString(), reports }, null, 2) + '\n',
     { flag: 'wx', mode: 0o600 });
   console.log(JSON.stringify(reports.map(({ model, summary, quickScans }) => ({ model, summary, quickScans })), null, 2));
@@ -89,7 +85,6 @@ async function main(): Promise<void> {
 }
 
 main().catch(() => {
-  // Do not print unexpected provider/transport exception bodies or credential-bearing URLs.
   console.error('Evaluation did not complete. Check credentials, model flags, gateway access, and a new output path.');
   process.exitCode = 1;
 });

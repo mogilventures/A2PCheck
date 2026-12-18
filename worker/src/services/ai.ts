@@ -1,6 +1,5 @@
-import * as z from 'zod'; // not `{ z }`: that form bundles every zod locale
+import * as z from 'zod';
 
-/** A chat message accepted by the configured AI provider. */
 export interface AiMessage {
   readonly role: 'system' | 'user';
   readonly content: string;
@@ -12,8 +11,6 @@ const providerRestrictions = {
   data_collection: 'deny',
 } as const;
 
-// Model and required controls travel together. Adding a model requires an explicit
-// hosting decision; OpenRouter must not silently choose another inference provider.
 const modelPolicies = [
   { model: 'openai/gpt-4o-mini', temperature: 0.1,
     provider: { ...providerRestrictions, only: ['openai'] } },
@@ -21,15 +18,12 @@ const modelPolicies = [
     provider: { ...providerRestrictions, only: ['anthropic'] } },
   { model: 'z-ai/glm-5.3-flash', temperature: 0.1, reasoning_effort: 'low',
     provider: { ...providerRestrictions, only: ['cloudflare'] } },
-  // Opus 4.8 does not support temperature on the direct Anthropic endpoint.
   { model: 'anthropic/claude-opus-4.8', reasoning_effort: 'low',
     provider: { ...providerRestrictions, only: ['anthropic'] } },
 ] as const;
 
-/** Models with an explicit, provider-pinned request policy; not all are selected tiers. */
 export type AiModel = (typeof modelPolicies)[number]['model'];
 
-/** The stable request, including controls required by the selected model. */
 export type AiCompletionRequest = (typeof modelPolicies)[number] & {
   readonly messages: readonly AiMessage[];
   readonly max_tokens: 1024 | 4096;
@@ -43,16 +37,11 @@ export type AiCompletionRequest = (typeof modelPolicies)[number] & {
   };
 };
 
-/**
- * Inline JSON Schema (draft-07, no `$schema` dialect key, no `$ref`s) derived from a runtime parser.
- * Shared by provider constrained output and the OpenAPI RevisionPack contract test.
- */
 export function toProviderJsonSchema(schema: z.ZodType): Record<string, unknown> {
   const { $schema: _dialect, ...jsonSchema } = z.toJSONSchema(schema, { target: 'draft-07', reused: 'inline', io: 'output' });
   return jsonSchema;
 }
 
-/** Build a policy-complete request, or reject an unevaluated/unknown model identifier. */
 export function createAiCompletionRequest(
   messages: readonly AiMessage[],
   model: string,
@@ -62,8 +51,6 @@ export function createAiCompletionRequest(
   const policy = modelPolicies.find((candidate) => candidate.model === model);
   if (policy === undefined) return null;
   if (policy.model === 'anthropic/claude-sonnet-4-6' || policy.model === 'anthropic/claude-opus-4.8') {
-    // Claude's JSON-object mode returned fenced Markdown in the live bake-off.
-    // Derive its native constrained output schema from the same runtime parser.
     return { ...policy, messages, max_tokens: options.maxTokens ?? 1024,
       response_format: { type: 'json_schema', json_schema: { name: 'scan_result', strict: true, schema: toProviderJsonSchema(schema) } },
     };
@@ -71,25 +58,21 @@ export function createAiCompletionRequest(
   return { ...policy, messages, max_tokens: options.maxTokens ?? 1024, response_format: { type: 'json_object' } };
 }
 
-/** The transport-level provider response consumed by the AI analysis service. */
 export interface AiGatewayResponse {
   readonly ok: boolean;
   readonly status: number;
   readonly body: unknown;
 }
 
-/** Intentional seam for completing an AI request without moving parsing or retry policy out of production code. */
 export interface AiGateway {
   complete(request: AiCompletionRequest, options?: { readonly signal?: AbortSignal }): Promise<AiGatewayResponse>;
 }
 
-/** Configuration for the OpenRouter-compatible Cloudflare AI Gateway adapter. */
 export interface OpenRouterAiGatewayConfig {
   readonly url: string;
   readonly token: string;
 }
 
-/** Selected tiers remain unchanged until the gateway bake-off supports a cutover. */
 export const MODELS = {
   standard: 'openai/gpt-4o-mini',
   premium: 'anthropic/claude-sonnet-4-6',
@@ -110,12 +93,10 @@ const aiGatewayEnvelopeSchema = z.object({
   ).min(1),
 });
 
-/** Resolves an authorized model tier, defaulting unknown values to the standard model. */
 export function resolveModel(tier: string | null | undefined): AiModel {
   return tier === 'premium' ? MODELS.premium : MODELS.standard;
 }
 
-/** Creates the production adapter for an OpenRouter-compatible Cloudflare AI Gateway endpoint. */
 export function createOpenRouterAiGateway(
   config: OpenRouterAiGatewayConfig,
   options: { readonly signal?: AbortSignal } = {},
@@ -147,10 +128,6 @@ export function createOpenRouterAiGateway(
   };
 }
 
-/**
- * Runs a schema-constrained AI completion with production-owned response parsing and retry policy.
- * Returns null when every attempt fails transport, envelope, JSON-content, or result-schema validation.
- */
 export async function runAiAnalysis<T>(
   gateway: AiGateway,
   messages: readonly AiMessage[],
@@ -181,7 +158,6 @@ export async function runAiAnalysis<T>(
         return validated.data;
       }
     } catch {
-      // A failed transport or malformed JSON content is retryable.
     }
   }
 

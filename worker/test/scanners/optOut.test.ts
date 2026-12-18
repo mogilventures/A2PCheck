@@ -9,8 +9,6 @@ const base: ScanRequest = {
   messageFlow: 'Test',
 };
 
-// A request that should land on GREEN: STOP keyword, clear non-promotional
-// confirmation, and STOP surfaced in user-facing sample text.
 const green: ScanRequest = {
   ...base,
   optOutKeywords: ['STOP'],

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { Log, LogLevel, Miniflare } from 'miniflare';
 
-// Real workerd / HTTP composition, synthetic upstreams only. No secrets or live traffic.
 const logs = [];
 class CapturedLog extends Log {
   logWithLevel(_level, message) { logs.push(message); }
@@ -49,8 +48,6 @@ const worker = new Miniflare({
           const synthesis = body.max_tokens === 4096;
           const payload = synthesis ? JSON.parse(body.messages[1].content) : undefined;
           if (synthesis && payload.campaign.businessName === 'STALL_PRIVATE_SENTINEL') {
-            // Deliberately never finish the upstream response. workerd must abort its
-            // fetch and return the completed field checks at the real 45-second deadline.
             return;
           }
           const content = synthesis
@@ -99,7 +96,6 @@ try {
     assert.equal(result.overallTier, 'RED');
     assert(result.fieldResults.some((field) => field.field === 'optOutKeywords' && field.tier === 'RED' && field.evidence.source === 'deterministic'));
     assert(result.fieldResults.some((field) => field.field === 'privacyPolicy' && field.tier === (result === concurrent[4] ? 'YELLOW' : 'RED')));
-    // One shared 45s work budget; allow 1s scheduler/HTTP delivery overhead in CI.
     assert(result.metadata.scanDurationMs < 46000);
   }
   assert.equal(concurrent[0].revisionPack.status, 'available');

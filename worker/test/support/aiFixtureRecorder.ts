@@ -80,10 +80,6 @@ function assertExpectedSemantics(scannerCase: AiScannerCase, result: FieldResult
   }
 }
 
-/**
- * Sequentially collects every validated exchange in memory.
- * A provider, schema, or semantic failure rejects without exposing a partial write set.
- */
 export async function collectValidatedAiFixtures(
   productionGateway: AiGateway,
   scannerCases: readonly AiScannerCase[]

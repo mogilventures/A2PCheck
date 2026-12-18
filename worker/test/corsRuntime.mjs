@@ -2,8 +2,6 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { Log, LogLevel, Miniflare } from 'miniflare';
 
-// Real workerd / HTTP composition for the CORS middleware (issue #1).
-// Synthetic bindings only. No secrets, no upstream traffic.
 const bundle = await build({ entryPoints: ['src/index.ts'], bundle: true, format: 'esm', platform: 'browser', target: 'es2022', loader: { '.yaml': 'text' }, write: false });
 const script = bundle.outputFiles[0].text;
 const baseBindings = { RULES_VERSION: 'synthetic', AI_GATEWAY_URL: 'https://gateway.synthetic.test', CF_AIG_TOKEN: 'synthetic-token', FIRECRAWL_API_KEY: 'synthetic-crawl-token' };
@@ -38,7 +36,6 @@ function startWorker(extraBindings, logs) {
 
 const preflight = (origin) => ({ method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' } });
 
-// 1. ALLOWED_ORIGINS unset: used to throw on every request (500). Must now fail closed.
 {
   const logs = [];
   const worker = startWorker({}, logs);
@@ -75,7 +72,6 @@ const preflight = (origin) => ({ method: 'OPTIONS', headers: { Origin: origin, '
   }
 }
 
-// 2. ALLOWED_ORIGINS empty string: same fail-closed behaviour.
 {
   const logs = [];
   const worker = startWorker({ ALLOWED_ORIGINS: '' }, logs);
@@ -90,7 +86,6 @@ const preflight = (origin) => ({ method: 'OPTIONS', headers: { Origin: origin, '
   }
 }
 
-// 3. Configured list: allowed origins are echoed, others are not, Vary always present.
 {
   const logs = [];
   const worker = startWorker({ ALLOWED_ORIGINS: 'http://localhost:3000, https://a2pcheck.com,https://www.a2pcheck.com' }, logs);
@@ -122,7 +117,6 @@ const preflight = (origin) => ({ method: 'OPTIONS', headers: { Origin: origin, '
     assert.equal(preDenied.headers.get('Vary'), 'Origin');
     await preDenied.arrayBuffer();
 
-    // Error path: CORS headers survive a 404 for an allowed origin.
     const missing = await worker.dispatchFetch('https://worker.test/nope', { headers: { Origin: 'https://www.a2pcheck.com' } });
     assert.equal(missing.status, 404);
     assert.equal(missing.headers.get('Access-Control-Allow-Origin'), 'https://www.a2pcheck.com');

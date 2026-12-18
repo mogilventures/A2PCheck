@@ -1,13 +1,3 @@
-/**
- * Unit tests for the AI scanners with an injected fake AI gateway (issue #5).
- *
- * The fixture-replay suite (aiFixtureReplay.test.ts) pins real recorded
- * prompts and responses for one happy and one deficient case per scanner.
- * This suite covers the logic around the model call that replay does not:
- * verdict-to-result mapping, transport failure, deadline timeout, malformed
- * responses, retry recovery, model routing, and the policy pages' pre-AI
- * branches. No test reaches a real AI provider.
- */
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MODEL, MODELS } from '../../src/services/ai';
 import type { AiGateway } from '../../src/services/ai';
@@ -63,10 +53,8 @@ type AiScanner = {
   readonly field: string;
   readonly displayName: string;
   readonly evidence: FieldResult['evidence']['source'];
-  /** Twilio code attached to RED issues; undefined when the scanner attaches none. */
   readonly redTwilioCode?: string;
   readonly suggestionIssue: string;
-  /** Distinctive input text the scanner must forward to the model. */
   readonly promptIncludes: readonly string[];
   readonly run: (gateway: AiGateway, model?: string) => Promise<FieldResult>;
 };
@@ -149,7 +137,6 @@ const aiScanners: readonly AiScanner[] = [
   },
 ];
 
-/** The inconclusive result every AI scanner returns when no valid verdict arrives. */
 function expectInconclusiveFallback(result: FieldResult, scanner: AiScanner): void {
   expect(result.field).toBe(scanner.field);
   expect(result.displayName).toBe(scanner.displayName);

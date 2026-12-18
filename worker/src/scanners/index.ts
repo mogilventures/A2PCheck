@@ -21,7 +21,6 @@ import { scanTermsOfService, scanTermsOfServiceQuick } from './termsOfService';
 
 const GLOBAL_TIMEOUT_MS = 45000;
 
-/** Runs independent checks and optional premium synthesis within one owned deadline. */
 export async function orchestrateScan(
   input: CampaignInput,
   config: { readonly RULES_VERSION: string },
@@ -35,7 +34,6 @@ export async function orchestrateScan(
   const deadline = new AbortController();
   const timeout = setTimeout(() => deadline.abort(), GLOBAL_TIMEOUT_MS);
   const signal = options.signal ? AbortSignal.any([options.signal, deadline.signal]) : deadline.signal;
-  // Bind the caller-owned lifetime once, including scanner retries and synthesis.
   const gateway: AiGateway = {
     complete: (request) => signal.aborted
       ? Promise.resolve({ ok: false, status: 408, body: null })
@@ -63,7 +61,6 @@ export async function orchestrateScan(
   };
 
   try {
-    // Deterministic findings exist even if every network operation times out.
     const fieldResults = [scanUrls(input), scanOptOut(input), scanHelpKeywords(input), scanContentFlags(input)];
     const checks = [
       check('campaignDescription', 'Campaign Description', () => scanDescription(input, gateway, model)),
@@ -75,14 +72,11 @@ export async function orchestrateScan(
     if (quickScan) {
       fieldResults.push(scanPrivacyPolicyQuick(), scanTermsOfServiceQuick());
     } else {
-      // Consistency uses submitted data only; it need not wait for crawling.
-      // Each policy check starts as soon as its own page arrives.
       checks.push(
         check('consistency', 'Cross-Field Consistency', () => scanConsistency(input, gateway, model)),
         check('privacyPolicy', 'Privacy Policy', async () => scanPrivacyPolicy(input, gateway, await crawl(input.privacyPolicyUrl), model)),
         check('termsOfService', 'Terms of Service', async () => scanTermsOfService(input, gateway, await crawl(input.termsOfServiceUrl), model)),
       );
-      // No scanner consumed the old website crawl. Do not spend budget on unused data.
     }
     fieldResults.push(...await Promise.all(checks));
     const deduped = deduplicateFieldResults(fieldResults);
@@ -103,7 +97,6 @@ export async function orchestrateScan(
       metadata: {
         scanDurationMs: Date.now() - startTime, fieldsAnalyzed: deduped.length, aiModel: model, urlsCrawled,
         quickScan: quickScan || undefined,
-        // Synthesis failure alone does not make completed field checks partial.
         partial: incomplete || undefined,
       },
     };
@@ -128,8 +121,6 @@ function deduplicateFieldResults(results: FieldResult[]): FieldResult[] {
   });
 }
 
-// Own the raced promise and remove listeners on every path. A late result is
-// ignored, not written into the response. Adapter requests receive this signal.
 async function beforeAbort<T>(run: () => Promise<T>, signal: AbortSignal): Promise<T | null> {
   if (signal.aborted) return null;
   let onAbort = () => {};
@@ -138,7 +129,6 @@ async function beforeAbort<T>(run: () => Promise<T>, signal: AbortSignal): Promi
   try {
     return await Promise.race([run(), aborted]);
   } catch {
-    // Never return/log arbitrary dependency exceptions or campaign text.
     return null;
   } finally {
     signal.removeEventListener('abort', onAbort);

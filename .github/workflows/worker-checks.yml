@@ -21,8 +21,6 @@ concurrency:
 
 jobs:
   worker:
-    # Offline checks only: synthetic upstreams, no secrets, no Cloudflare account.
-    # The dry-run builds the deploy bundle from the example config and uploads nothing.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -42,7 +40,6 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
-      # Includes a real 45-second deadline check in workerd.
       - run: npm run test:worker
       - name: Wrangler dry-run build (example config, nothing uploaded)
         run: |

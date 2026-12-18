@@ -63,7 +63,6 @@ describe('Full revision pack orchestration', () => {
     expect(result.revisionPack).toEqual({ status: 'unavailable', reason: 'generation_failed' });
     expect(result.fieldResults).toHaveLength(11);
     expect(result.metadata.partial).toBeUndefined();
-    // Existing rollup escalates three or more YELLOW findings to RED.
     expect(result.overallTier).toBe('RED');
   });
 
@@ -100,8 +99,8 @@ describe('Full revision pack orchestration', () => {
     expect(result.overallTier).toBe('RED');
     expect(result.fieldResults).toContainEqual(expect.objectContaining({ field: 'campaignDescription', rationale: 'Fast completed result' }));
     expect(signals.every((signal) => signal.aborted)).toBe(true);
-    expect(aborted).toBe(7); // five stalled field calls + two page requests
-    expect(calls).toBe(6); // no network retries or dependent/synthesis calls after timeout
+    expect(aborted).toBe(7);
+    expect(calls).toBe(6);
     expect(vi.getTimerCount()).toBe(0);
   });
 

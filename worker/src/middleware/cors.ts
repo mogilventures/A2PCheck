@@ -8,12 +8,6 @@ const DEFAULT_HEADERS = {
 
 let warnedMissingAllowedOrigins = false;
 
-/**
- * Parses `ALLOWED_ORIGINS` (comma-separated). An unset, empty, or
- * whitespace-only value yields an empty list, which fails closed: no
- * browser origin gets `Access-Control-Allow-Origin`. Same-origin and
- * server-to-server callers (no CORS) are unaffected. See issue #1.
- */
 export function getAllowedOrigins(env: Pick<Env, 'ALLOWED_ORIGINS'>): string[] {
   const raw = env.ALLOWED_ORIGINS;
   if (typeof raw !== 'string') return [];
@@ -35,8 +29,6 @@ export function corsHeaders(origin: string | null, env: Pick<Env, 'ALLOWED_ORIGI
   const allowed = getAllowedOrigins(env);
   if (allowed.length === 0) warnOnceMissingAllowedOrigins();
 
-  // The Allow-Origin value depends on the request Origin, so any shared
-  // cache must key on it. Always sent, even when the origin is not allowed.
   const headers: Record<string, string> = { ...DEFAULT_HEADERS, Vary: 'Origin' };
 
   if (origin && (allowed.includes('*') || allowed.includes(origin))) {
@@ -46,7 +38,6 @@ export function corsHeaders(origin: string | null, env: Pick<Env, 'ALLOWED_ORIGI
   return headers;
 }
 
-/** Adds `Origin` to an existing `Vary` value without dropping other tokens. */
 export function mergeVary(existing: string | null, token: string): string {
   if (!existing || existing.trim() === '') return token;
   const tokens = existing.split(',').map((t) => t.trim().toLowerCase());
@@ -75,8 +66,6 @@ export function handlePreflight(request: Request, env: Env): Response {
 export function withCors(response: Response, request: Request, env: Env): Response {
   const origin = request.headers.get('Origin');
   const newResponse = new Response(response.body, response);
-  // The middleware owns the CORS policy: never let a handler's own
-  // Allow-Origin survive for an origin the policy did not allow.
   newResponse.headers.delete('Access-Control-Allow-Origin');
   applyCorsHeaders(newResponse.headers, corsHeaders(origin, env));
   return newResponse;
