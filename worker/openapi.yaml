@@ -549,6 +549,7 @@ components:
           type: number
         fieldsAnalyzed:
           type: integer
+          description: Number of entries in fieldResults, including fields marked notChecked.
         aiModel:
           type: string
         urlsCrawled:

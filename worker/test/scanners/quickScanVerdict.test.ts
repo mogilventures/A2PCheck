@@ -50,6 +50,18 @@ describe('Quick scan verdict', () => {
     expect((await quickScan(['RED'])).overallTier).toBe('RED');
   });
 
+  it.each([['campaignDescription', 0], ['sampleMessages', 1]])(
+    'is not GREEN when the AI passes %s but still lists an issue', async (field, call) => {
+      let calls = 0;
+      const gateway: AiGateway = { complete: async () => completion({
+        tier: 'GREEN', rationale: 'Synthetic.', issues: calls++ === call ? ['Check the consent text.'] : [], suggestions: [],
+      }) };
+      const result = await orchestrateScan(input, { RULES_VERSION: 'synthetic' }, gateway, true, 'quick', MODELS.standard);
+      expect(result.overallTier).toBe('YELLOW');
+      expect(result.fieldResults).toContainEqual(expect.objectContaining({ field, tier: 'YELLOW' }));
+      expect(result.warnings).toHaveLength(1);
+    });
+
   it('still counts missing policy URLs as warnings in a Full scan', async () => {
     const withoutPolicies = campaignInputSchema.parse({ ...goodCampaign, privacyPolicyUrl: undefined, termsOfServiceUrl: undefined });
     const result = await orchestrateScan(withoutPolicies, { RULES_VERSION: 'synthetic' }, gatewayReturning([]), false, 'full', MODELS.standard);
