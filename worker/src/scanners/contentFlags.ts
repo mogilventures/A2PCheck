@@ -1,7 +1,7 @@
 import { ScanRequest, FieldResult, FieldIssue, FixSuggestion } from '../types';
 
-const URL_REGEX = /https?:\/\/\S+/gi;
-const PHONE_REGEX = /(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g;
+const URL_REGEX = /https?:\/\/\S+/i;
+const PHONE_REGEX = /(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/;
 
 export function scanContentFlags(input: ScanRequest): FieldResult {
   const issues: FieldIssue[] = [];
