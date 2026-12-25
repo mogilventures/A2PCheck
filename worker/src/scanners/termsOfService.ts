@@ -8,8 +8,9 @@ export function scanTermsOfServiceQuick(): FieldResult {
     field: 'termsOfService',
     displayName: 'Terms of Service',
     tier: 'YELLOW',
+    notChecked: true,
     rationale: 'Quick scan does not verify external pages. Submit a full scan to analyze your terms of service.',
-    issues: [{ severity: 'warning', message: 'Terms of service not analyzed in quick scan mode' }],
+    issues: [{ severity: 'info', message: 'Terms of service not analyzed in quick scan mode' }],
     suggestions: [],
     evidence: { source: 'firecrawl' },
   };

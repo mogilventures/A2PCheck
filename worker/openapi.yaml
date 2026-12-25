@@ -71,7 +71,8 @@ paths:
         Performs a quick scan that skips URL crawling. Takes approximately 5–8 seconds.
         Quick responses never include revisionPack, including with a premium key.
         Fields that depend on URL content (e.g. privacy policy, terms of service)
-        will return YELLOW tier placeholders indicating they were not checked.
+        will return YELLOW tier placeholders with `notChecked: true`. Placeholders do not
+        affect overallTier or warnings; overallSummary names the fields that were not checked.
 
         **Rate limits:** 5 requests/hour, 20 requests/day per IP.
       x-ratelimit:
@@ -446,6 +447,12 @@ components:
           type: string
         tier:
           $ref: '#/components/schemas/ScanTier'
+        notChecked:
+          type: boolean
+          const: true
+          description: |
+            Present only when this scan did not check the field. The tier is then a
+            placeholder and does not count toward overallTier.
         rationale:
           type: string
         issues:

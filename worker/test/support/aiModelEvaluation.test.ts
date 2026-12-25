@@ -24,7 +24,7 @@ if (!happy || !yellow) throw new Error('Missing synthetic evaluation cases.');
 describe('synthetic AI evaluation', () => {
   it('accepts all ten real Quick fields after sample-message URL/AI deduplication', async () => {
     const result = await evaluateQuickScan(sequence(Array.from({ length: 5 }, () => response())),
-      goodCampaign, 'openai/gpt-4o-mini', 'YELLOW', () => 0);
+      goodCampaign, 'openai/gpt-4o-mini', 'GREEN', () => 0);
     expect(result.fieldsAnalyzed).toBe(10);
     expect(result.attempts).toHaveLength(5);
     expect(result.passed).toBe(true);
