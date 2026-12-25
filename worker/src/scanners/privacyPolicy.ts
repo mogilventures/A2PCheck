@@ -8,8 +8,9 @@ export function scanPrivacyPolicyQuick(): FieldResult {
     field: 'privacyPolicy',
     displayName: 'Privacy Policy',
     tier: 'YELLOW',
+    notChecked: true,
     rationale: 'Quick scan does not verify external pages. Submit a full scan to analyze your privacy policy.',
-    issues: [{ severity: 'warning', message: 'Privacy policy not analyzed in quick scan mode' }],
+    issues: [{ severity: 'info', message: 'Privacy policy not analyzed in quick scan mode' }],
     suggestions: [],
     evidence: { source: 'firecrawl' },
   };

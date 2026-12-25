@@ -29,6 +29,18 @@ describe('scanContentFlags', () => {
     expect(result.tier).toBe('GREEN');
   });
 
+  it('returns the same warnings when an identical campaign is scanned again', () => {
+    const campaign = {
+      ...base,
+      sampleMessages: ['Visit https://example.com or call 555-555-0100'],
+      embeddedLinks: false,
+      embeddedPhoneNumbers: false,
+    };
+    const first = scanContentFlags(campaign);
+    expect(first.issues).toHaveLength(2);
+    expect(scanContentFlags(campaign)).toEqual(first);
+  });
+
   it('should warn when links present but flag is false', () => {
     const result = scanContentFlags({
       ...base,

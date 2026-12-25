@@ -10,11 +10,13 @@ export interface RollupResult {
 export function rollupResults(fieldResults: FieldResult[]): RollupResult {
   const criticalIssues: CriticalIssue[] = [];
   const warnings: Warning[] = [];
+  const uncheckedFields = fieldResults.filter((fr) => fr.notChecked).map((fr) => fr.displayName);
 
   let redCount = 0;
   let yellowCount = 0;
 
   for (const fr of fieldResults) {
+    if (fr.notChecked) continue;
     if (fr.tier === 'RED') {
       redCount++;
     } else if (fr.tier === 'YELLOW') {
@@ -53,6 +55,10 @@ export function rollupResults(fieldResults: FieldResult[]): RollupResult {
     overallTier = 'GREEN';
     overallSummary =
       'No issues detected. Campaign data appears compliant with A2P 10DLC requirements. Note: this is guidance only — TCR may apply additional unpublished checks.';
+  }
+
+  if (uncheckedFields.length > 0) {
+    overallSummary += ` Not checked in this scan: ${uncheckedFields.join(', ')}.`;
   }
 
   return { overallTier, overallSummary, criticalIssues, warnings };

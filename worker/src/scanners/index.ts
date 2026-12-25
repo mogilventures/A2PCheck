@@ -78,7 +78,8 @@ export async function orchestrateScan(
         check('termsOfService', 'Terms of Service', async () => scanTermsOfService(input, gateway, await crawl(input.termsOfServiceUrl), model)),
       );
     }
-    fieldResults.push(...await Promise.all(checks));
+    const completedChecks = await Promise.all(checks);
+    fieldResults.push(...(quickScan ? completedChecks.map(raiseGreenWithFindings) : completedChecks));
     const deduped = deduplicateFieldResults(fieldResults);
     const { overallTier, overallSummary, criticalIssues, warnings } = rollupResults(deduped);
 
@@ -104,6 +105,11 @@ export async function orchestrateScan(
     clearTimeout(timeout);
     deadline.abort();
   }
+}
+
+function raiseGreenWithFindings(result: FieldResult): FieldResult {
+  const hasFindings = result.issues.some((issue) => issue.severity !== 'info');
+  return result.tier === 'GREEN' && hasFindings ? { ...result, tier: 'YELLOW' } : result;
 }
 
 function deduplicateFieldResults(results: FieldResult[]): FieldResult[] {

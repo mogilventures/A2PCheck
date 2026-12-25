@@ -47,7 +47,7 @@ async function main(): Promise<void> {
 
     const quickScans = [];
     for (const [fixture, request, expectedTier] of [
-      ['good', goodCampaign, 'YELLOW'], ['bad', badCampaign, 'RED'],
+      ['good', goodCampaign, 'GREEN'], ['bad', badCampaign, 'RED'],
     ] as const) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 45_000);
