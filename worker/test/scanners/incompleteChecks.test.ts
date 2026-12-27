@@ -96,6 +96,27 @@ describe('Checks that did not finish', () => {
     expect(fieldOf(result, 'privacyPolicy')).toMatchObject({ tier: 'YELLOW', evidence: { source: 'firecrawl' } });
   });
 
+  it.each([
+    [404, { tier: 'RED' }, []],
+    [403, { tier: 'YELLOW', incomplete: true }, ['privacyPolicy', 'termsOfService']],
+    [503, { tier: 'YELLOW', incomplete: true }, ['privacyPolicy', 'termsOfService']],
+  ])('does not judge a policy page that returned HTTP %i as if it were the policy', async (statusCode, expected, incomplete) => {
+    const pageText = 'Synthetic error page text';
+    const requests: string[] = [];
+    const gateway: AiGateway = { complete: async (request) => {
+      requests.push(request.messages[1].content);
+      return passing.complete(request);
+    } };
+    const crawler = createFirecrawlCrawler('synthetic-key', async () => Response.json({
+      success: true, data: { markdown: pageText, metadata: { statusCode } },
+    }));
+    const result = await orchestrateScan(input, config, gateway, false, 'full', MODELS.standard, { crawler });
+    expect(fieldOf(result, 'privacyPolicy')).toMatchObject({ ...expected, evidence: { source: 'firecrawl' } });
+    expect(fieldOf(result, 'termsOfService')).toMatchObject({ ...expected, evidence: { source: 'firecrawl' } });
+    expect(incompleteFields(result).sort()).toEqual(incomplete);
+    expect(requests.some((content) => content.includes(pageText))).toBe(false);
+  });
+
   it('does not send the marker to revision pack synthesis', async () => {
     const synthesisPayloads: string[] = [];
     const gateway: AiGateway = { complete: async (request) => {
