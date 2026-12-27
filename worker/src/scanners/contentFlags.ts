@@ -1,6 +1,18 @@
 import { ScanRequest, FieldResult, FieldIssue, FixSuggestion } from '../types';
 
-const URL_REGEX = /https?:\/\/\S+/i;
+const HOST_START = String.raw`(?<![\w@]|\w[-.])`;
+const DOTTED_ABBREVIATION = String.raw`\d*[a-z]\.[a-z]\.`;
+const HOST_LABELS = String.raw`(?:[a-z0-9][a-z0-9-]{0,62}\.)+`;
+const TLDS_RECOGNISED_ALONE = 'com|net|org|io|co|edu|gov';
+const TLDS_RECOGNISED_BEFORE_PATH = `${TLDS_RECOGNISED_ALONE}|info|biz|app|dev|shop|store|link|site|online|page|xyz|[a-z]{2}`;
+const LINK_REGEX = new RegExp(
+  [
+    String.raw`https?://\S+`,
+    String.raw`${HOST_START}www\.[a-z0-9]`,
+    String.raw`${HOST_START}(?!${DOTTED_ABBREVIATION})${HOST_LABELS}(?:(?:${TLDS_RECOGNISED_ALONE})(?![\w@+])|(?:${TLDS_RECOGNISED_BEFORE_PATH})/)`,
+  ].join('|'),
+  'i',
+);
 const PHONE_REGEX = /(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/;
 
 export function scanContentFlags(input: ScanRequest): FieldResult {
@@ -8,7 +20,7 @@ export function scanContentFlags(input: ScanRequest): FieldResult {
   const suggestions: FixSuggestion[] = [];
   const allMessages = input.sampleMessages.join(' ');
 
-  const hasLinks = URL_REGEX.test(allMessages);
+  const hasLinks = LINK_REGEX.test(allMessages);
   if (hasLinks && input.embeddedLinks === false) {
     issues.push({
       severity: 'warning',

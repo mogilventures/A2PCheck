@@ -62,6 +62,17 @@ describe('Quick scan verdict', () => {
       expect(result.warnings).toHaveLength(1);
     });
 
+  it.each(['https://example.com/spring-sale', 'www.example.com/spring-sale', 'example.com/spring-sale'])(
+    'is YELLOW when the sample link %s is not declared', async (link) => {
+      const undeclared = campaignInputSchema.parse({
+        ...goodCampaign, embeddedLinks: false,
+        sampleMessages: [`ExampleCo: Shop now at ${link}. Reply STOP to unsubscribe.`, 'ExampleCo: Reply HELP for help.'],
+      });
+      const result = await orchestrateScan(undeclared, { RULES_VERSION: 'synthetic' }, gatewayReturning([]), true, 'quick', MODELS.standard);
+      expect(result.overallTier).toBe('YELLOW');
+      expect(result.warnings).toHaveLength(1);
+    });
+
   it('still counts missing policy URLs as warnings in a Full scan', async () => {
     const withoutPolicies = campaignInputSchema.parse({ ...goodCampaign, privacyPolicyUrl: undefined, termsOfServiceUrl: undefined });
     const result = await orchestrateScan(withoutPolicies, { RULES_VERSION: 'synthetic' }, gatewayReturning([]), false, 'full', MODELS.standard);

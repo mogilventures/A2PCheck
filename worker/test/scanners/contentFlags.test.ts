@@ -58,4 +58,70 @@ describe('scanContentFlags', () => {
     });
     expect(result.issues.some((i) => i.message.includes('phone numbers'))).toBe(true);
   });
+
+  const linkWarnings = (message: string, embeddedLinks = false) => scanContentFlags({
+    ...base, sampleMessages: [message], embeddedLinks,
+  }).issues.filter((issue) => issue.message.includes('URLs'));
+
+  it.each([
+    'Shop at https://example.com/spring-sale today',
+    'Shop at www.example.com/spring-sale today',
+    'Shop at example.com/spring-sale today',
+    'Shop at www.example.com.',
+    'Shop at example.com today',
+    'Shop at EXAMPLE.COM/SALE',
+    'Shop at Example.com!',
+    'Shop at shop.example.co.uk',
+    'Shop at example.co.uk/sale',
+    'Shop at my-store.example.org, open late',
+    'Shop now -example.com/sale',
+    'Shop now...example.com/sale',
+    'Sale (example.com/sale) ends soon',
+    'Sale:example.com/sale',
+    'Track it at example.us/t/8842',
+    'Browse example.shop/new',
+    'Follow tiktok.com/@example',
+    'Follow https://example.com/@example',
+    'Pay at t.co/abc123',
+    'Email help@example.com or visit example.com/help',
+    'Your page: example.com/[code]',
+  ])('warns about an undeclared link in "%s"', (message) => {
+    expect(linkWarnings(message)).toHaveLength(1);
+  });
+
+  it.each([
+    'Open 9 a.m.to 5 p.m. daily',
+    'Open 9a.m.to 5p.m. daily',
+    'Live at 7 p.m.ET/4 p.m.PT',
+    'Biggest Sale.Now on',
+    'Ends today.Shop now',
+    'ENDS TODAY.SHOP NOW',
+    'Questions?Contact.Us today',
+    'Reply STOP to opt out.Msg/data rates may apply',
+    'Are you coming today.Yes/No',
+    'Save 10.5% on orders over $49.99',
+    'Only $4.99/month or 24.99/yr',
+    'Rated 4.8/5 by 1.2k shoppers',
+    'Offer valid 12.26/12.27',
+    'Email help@example.com for help',
+    'Email first.last@mail.example.com for help',
+    'Email first.last@my-store.example.com/billing for help',
+    'Email sales.com@example.net for help',
+    'U.S./Canada only, e.g. Boston',
+    'Hi [Name], your code is 482913...',
+    'Visit our website to learn more',
+  ])('does not treat "%s" as a link', (message) => {
+    expect(linkWarnings(message)).toEqual([]);
+  });
+
+  it('does not warn about a bare link when the flag is on or not specified', () => {
+    expect(linkWarnings('Shop at example.com/sale', true)).toEqual([]);
+    expect(scanContentFlags({ ...base, sampleMessages: ['Shop at example.com/sale'] }).issues).toEqual([]);
+  });
+
+  it('checks very long messages quickly', () => {
+    const startedAt = performance.now();
+    for (const unit of ['a', 'ab.', 'a-', 'www', 'x@', '-a.']) linkWarnings(unit.repeat(100_000));
+    expect(performance.now() - startedAt).toBeLessThan(1000);
+  });
 });
