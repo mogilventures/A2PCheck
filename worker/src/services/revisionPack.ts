@@ -84,7 +84,8 @@ export async function createRevisionPack(
     messageFlow: ['messageFlow', 'businessName', 'optInMessage'],
     sampleMessages: input.sampleMessages.map((_, index) => [`sampleMessages.${index}`, 'businessName']),
   };
-  const payload = JSON.stringify({ campaign: input, findings, sources: Object.fromEntries(sources), allowedReplacementSources });
+  const synthesisFindings = findings.map(({ incomplete: _incomplete, ...finding }) => finding);
+  const payload = JSON.stringify({ campaign: input, findings: synthesisFindings, sources: Object.fromEntries(sources), allowedReplacementSources });
   if (payload.length > 60000) return { status: 'unavailable', reason: 'input_too_large' };
 
   const draft = risks.length === 0 ? { actions: [], replacements: [] } : await runAiAnalysis(

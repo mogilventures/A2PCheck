@@ -58,7 +58,7 @@ A single invalid synthesis member rejects the whole pack. This deliberately favo
 - All model calls retain provider pinning, no fallback, `data_collection: deny`, and Gateway log/cache opt-outs.
 - Independent checks start together. Consistency does not wait for crawling. Each policy check waits only for its own page. The unused website crawl was removed; no scanner consumed it.
 - One 45-second orchestration deadline covers checks and synthesis. Signals reach AI requests/retries and page fetches. Firecrawl's 15-second cap now includes reading the response body, and composes with caller cancellation.
-- Completed checks survive other checks timing out; unfinished checks become explicit YELLOW placeholders and `metadata.partial` is true. Synthesis timeout alone does not make completed field checks partial.
+- Completed checks survive other checks timing out; unfinished checks become explicit YELLOW placeholders marked `incomplete: true` and `metadata.partial` is true. Inconclusive AI answers and unreadable policy pages also carry `incomplete: true`, without setting `metadata.partial`; the marker is not sent to synthesis. Synthesis timeout alone does not make completed field checks partial.
 - Production errors do not log/return raw dependency exception text. No new analytics, persistence, request-content or replacement logging was added. Gateway collection opt-outs are not a zero-retention guarantee for every upstream system.
 - The complete synthesis payload is capped at 60,000 characters; oversized input returns `input_too_large`, not truncated context. Existing unbounded optional fields/sample lengths in request validation are not broadly migrated here.
 

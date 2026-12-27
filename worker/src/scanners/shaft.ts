@@ -55,6 +55,7 @@ Content flags:
       field: 'shaftContent',
       displayName: 'SHAFT Content Check',
       tier: 'YELLOW',
+      incomplete: true,
       rationale: 'Analysis inconclusive — could not evaluate SHAFT content.',
       issues: [{ severity: 'warning', message: 'AI analysis was inconclusive' }],
       suggestions: [],

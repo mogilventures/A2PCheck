@@ -53,6 +53,7 @@ Content flags - Embedded links: ${input.embeddedLinks ?? 'not specified'}, Embed
       field: 'consistency',
       displayName: 'Cross-Field Consistency',
       tier: 'YELLOW',
+      incomplete: true,
       rationale: 'Analysis inconclusive — could not evaluate cross-field consistency.',
       issues: [{ severity: 'warning', message: 'AI analysis was inconclusive' }],
       suggestions: [],
