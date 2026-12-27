@@ -119,7 +119,10 @@ async function scrapeUrl(
 
     const parsed = z.object({
       success: z.boolean(),
-      data: z.object({ markdown: z.string().optional() }).optional(),
+      data: z.object({
+        markdown: z.string().optional(),
+        metadata: z.object({ statusCode: z.int().optional() }).optional().catch(undefined),
+      }).optional(),
     }).safeParse(await response.json());
 
     if (!parsed.success || !parsed.data.success) {
@@ -128,6 +131,16 @@ async function scrapeUrl(
         content: '',
         statusCode: 200,
         error: 'Page retrieval returned an invalid or unsuccessful response',
+      };
+    }
+
+    const pageStatus = parsed.data.data?.metadata?.statusCode;
+    if (pageStatus !== undefined && pageStatus >= 400) {
+      return {
+        success: false,
+        content: '',
+        statusCode: pageStatus,
+        error: `Page returned HTTP ${pageStatus}`,
       };
     }
 

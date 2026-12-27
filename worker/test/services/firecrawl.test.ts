@@ -78,6 +78,31 @@ describe('Firecrawl v2 page crawler', () => {
     });
   });
 
+  it.each([403, 404, 410, 429, 500, 503])('maps a page that itself returned HTTP %i to an unsuccessful result', async (statusCode) => {
+    for (const markdown of ['# Access denied', '']) {
+      const { crawler } = harness(() => json({ success: true, data: { markdown, metadata: { statusCode } } }));
+
+      await expect(crawler.scrape('https://brightmarket.example/privacy', { signal: live() })).resolves.toEqual({
+        success: false, content: '', statusCode, error: `Page returned HTTP ${statusCode}`,
+      });
+    }
+  });
+
+  it.each([
+    ['no metadata', {}],
+    ['metadata without a status', { metadata: { title: 'Privacy' } }],
+    ['an unusable status', { metadata: { statusCode: 'unknown' } }],
+    ['a fractional status', { metadata: { statusCode: 404.5 } }],
+    ['null metadata', { metadata: null }],
+    ['a redirect status', { metadata: { statusCode: 301 } }],
+  ])('still reads a page that came with %s', async (_name, extra) => {
+    const { crawler } = harness(() => json({ success: true, data: { markdown: '# Privacy', ...extra } }));
+
+    await expect(crawler.scrape('https://brightmarket.example/privacy', { signal: live() })).resolves.toEqual({
+      success: true, content: '# Privacy', statusCode: 200,
+    });
+  });
+
   it('maps a non-JSON body to a generic retrieval failure', async () => {
     const { crawler } = harness(() => new Response('<html>not json</html>', { status: 200 }));
 
