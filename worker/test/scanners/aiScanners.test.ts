@@ -141,6 +141,7 @@ function expectInconclusiveFallback(result: FieldResult, scanner: AiScanner): vo
   expect(result.field).toBe(scanner.field);
   expect(result.displayName).toBe(scanner.displayName);
   expect(result.tier).toBe('YELLOW');
+  expect(result.incomplete).toBe(true);
   expect(result.issues).toHaveLength(1);
   expect(result.issues[0]).toMatchObject({ severity: 'warning' });
   expect(result.issues[0]?.message).toMatch(/inconclusive/i);
@@ -162,6 +163,7 @@ describe.each(aiScanners)('$name with an injected fake AI gateway', (scanner) =>
     const result = await scanner.run(gateway);
 
     expect(gateway.requests).toHaveLength(1);
+    expect(result).not.toHaveProperty('incomplete');
     expect(result).toMatchObject({
       field: scanner.field,
       displayName: scanner.displayName,
@@ -193,6 +195,7 @@ describe.each(aiScanners)('$name with an injected fake AI gateway', (scanner) =>
     const result = await scanner.run(gateway);
 
     expect(result.tier).toBe('YELLOW');
+    expect(result).not.toHaveProperty('incomplete');
     expect(result.rationale).toBe('synthetic YELLOW rationale');
     expect(result.issues).toHaveLength(1);
     expect(result.issues[0]).toMatchObject({ severity: 'warning', message: 'borderline synthetic problem' });
@@ -207,6 +210,7 @@ describe.each(aiScanners)('$name with an injected fake AI gateway', (scanner) =>
 
     const result = await scanner.run(gateway);
 
+    expect(result).not.toHaveProperty('incomplete');
     expect(result).toMatchObject({
       field: scanner.field,
       tier: 'GREEN',
@@ -326,6 +330,7 @@ describe.each(policyScanners)('$name before the AI call', (scanner) => {
 
     expect(gateway.requests).toHaveLength(0);
     expect(result).toMatchObject({ field: scanner.field, tier: 'YELLOW', evidence: { source: 'firecrawl' } });
+    expect(result).not.toHaveProperty('incomplete');
   });
 
   it('returns RED without calling the AI when the page is a 404', async () => {
@@ -341,12 +346,13 @@ describe.each(policyScanners)('$name before the AI call', (scanner) => {
     expect(gateway.requests).toHaveLength(0);
     expect(result).toMatchObject({ field: scanner.field, tier: 'RED', evidence: { source: 'firecrawl' } });
     expect(result.issues[0]).toMatchObject({ severity: 'critical' });
+    expect(result).not.toHaveProperty('incomplete');
   });
 
   it.each([
     ['a failed crawl', { success: false, statusCode: 500, content: '', error: 'synthetic crawl failure' }],
     ['no crawl result', undefined],
-  ] as const)('returns YELLOW without calling the AI after %s', async (_label, crawl) => {
+  ] as const)('returns an incomplete YELLOW without calling the AI after %s', async (_label, crawl) => {
     const gateway = new FakeAiGateway([]);
 
     const result = await scanner.run(campaign, gateway, crawl);
@@ -354,5 +360,6 @@ describe.each(policyScanners)('$name before the AI call', (scanner) => {
     expect(gateway.requests).toHaveLength(0);
     expect(result).toMatchObject({ field: scanner.field, tier: 'YELLOW', evidence: { source: 'firecrawl' } });
     expect(result.issues[0]).toMatchObject({ severity: 'warning' });
+    expect(result.incomplete).toBe(true);
   });
 });

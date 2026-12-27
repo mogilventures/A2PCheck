@@ -453,6 +453,15 @@ components:
           description: |
             Present only when this scan did not check the field. The tier is then a
             placeholder and does not count toward overallTier.
+        incomplete:
+          type: boolean
+          const: true
+          description: |
+            Present only when a check of this field did not finish: it was cancelled, timed
+            out, gave no usable answer, or could not read the page. The tier still counts
+            toward overallTier. YELLOW is then a request for manual review, not a finding;
+            RED comes from another check of the same field that did finish. Earlier issues
+            found by the unfinished check are not confirmed fixed.
         rationale:
           type: string
         issues:

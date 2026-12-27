@@ -47,7 +47,7 @@ export async function orchestrateScan(
     incomplete = true;
     console.warn('Scanner incomplete', { traceId, field, reason: signal.aborted ? 'cancelled' : 'failed' });
     return {
-      field, displayName, tier: 'YELLOW',
+      field, displayName, tier: 'YELLOW', incomplete: true,
       rationale: signal.aborted ? 'Check did not complete before cancellation or the scan deadline.' : 'Check could not be completed.',
       issues: [{ severity: 'warning', message: 'Check incomplete; review this field manually.' }],
       suggestions: [], evidence: { source: 'ai' },
@@ -120,11 +120,16 @@ function deduplicateFieldResults(results: FieldResult[]): FieldResult[] {
     byField.set(result.field, entries);
   }
   return [...byField.values()].map((entries) => {
-    const deterministicRed = entries.find((entry) => entry.evidence.source === 'deterministic' && entry.tier === 'RED');
-    if (deterministicRed) return deterministicRed;
-    const tierOrder: ScanTier[] = ['RED', 'YELLOW', 'GREEN'];
-    return entries.sort((a, b) => tierOrder.indexOf(a.tier) - tierOrder.indexOf(b.tier))[0];
+    const reported = selectReportedResult(entries);
+    return entries.some((entry) => entry.incomplete) ? { ...reported, incomplete: true } : reported;
   });
+}
+
+function selectReportedResult(entries: FieldResult[]): FieldResult {
+  const deterministicRed = entries.find((entry) => entry.evidence.source === 'deterministic' && entry.tier === 'RED');
+  if (deterministicRed) return deterministicRed;
+  const tierOrder: ScanTier[] = ['RED', 'YELLOW', 'GREEN'];
+  return entries.sort((a, b) => tierOrder.indexOf(a.tier) - tierOrder.indexOf(b.tier))[0];
 }
 
 async function beforeAbort<T>(run: () => Promise<T>, signal: AbortSignal): Promise<T | null> {

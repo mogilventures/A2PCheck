@@ -49,6 +49,7 @@ ${input.websiteUrl ? `Website URL: ${input.websiteUrl}` : 'No website URL provid
       field: 'messageFlow',
       displayName: 'Opt-In / Consent Flow',
       tier: 'YELLOW',
+      incomplete: true,
       rationale: 'Analysis inconclusive — could not evaluate opt-in compliance.',
       issues: [{ severity: 'warning', message: 'AI analysis was inconclusive' }],
       suggestions: [],

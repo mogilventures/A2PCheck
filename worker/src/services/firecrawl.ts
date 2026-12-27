@@ -132,6 +132,14 @@ async function scrapeUrl(
     }
 
     const content = (parsed.data.data?.markdown ?? '').slice(0, MAX_CONTENT_LENGTH);
+    if (!content.trim()) {
+      return {
+        success: false,
+        content: '',
+        statusCode: 200,
+        error: 'Page retrieval returned no readable content',
+      };
+    }
 
     return {
       success: true,

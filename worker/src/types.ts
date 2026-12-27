@@ -41,6 +41,7 @@ export interface FieldResult {
   displayName: string;
   tier: ScanTier;
   notChecked?: true;
+  incomplete?: true;
   rationale: string;
   issues: FieldIssue[];
   suggestions: FixSuggestion[];
