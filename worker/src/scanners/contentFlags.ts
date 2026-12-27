@@ -1,6 +1,6 @@
 import { ScanRequest, FieldResult, FieldIssue, FixSuggestion } from '../types';
+import { containsLink } from '../utils/links';
 
-const URL_REGEX = /https?:\/\/\S+/i;
 const PHONE_REGEX = /(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/;
 
 export function scanContentFlags(input: ScanRequest): FieldResult {
@@ -8,7 +8,7 @@ export function scanContentFlags(input: ScanRequest): FieldResult {
   const suggestions: FixSuggestion[] = [];
   const allMessages = input.sampleMessages.join(' ');
 
-  const hasLinks = URL_REGEX.test(allMessages);
+  const hasLinks = containsLink(allMessages);
   if (hasLinks && input.embeddedLinks === false) {
     issues.push({
       severity: 'warning',
