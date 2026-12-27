@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { orchestrateScan } from '../../src/scanners';
 import type { AiGateway } from '../../src/services/ai';
 import { MODELS } from '../../src/services/ai';
+import { createFirecrawlCrawler } from '../../src/services/firecrawl';
 import type { FieldResult, ScanResponse } from '../../src/types';
 import { campaignInputSchema } from '../../src/validators/campaignInput';
 import { goodCampaign } from '../fixtures/campaigns';
@@ -83,6 +84,16 @@ describe('Checks that did not finish', () => {
       crawler: { scrape: async () => ({ success: false, statusCode: 500, content: '', error: 'synthetic' }) },
     });
     expect(incompleteFields(result).sort()).toEqual(['privacyPolicy', 'termsOfService']);
+  });
+
+  it.each([
+    ['no markdown', {}],
+    ['blank markdown', { markdown: ' \n ' }],
+  ])('marks policy pages that came back with %s', async (_label, data) => {
+    const crawler = createFirecrawlCrawler('synthetic-key', async () => Response.json({ success: true, data }));
+    const result = await orchestrateScan(input, config, passing, false, 'full', MODELS.standard, { crawler });
+    expect(incompleteFields(result).sort()).toEqual(['privacyPolicy', 'termsOfService']);
+    expect(fieldOf(result, 'privacyPolicy')).toMatchObject({ tier: 'YELLOW', evidence: { source: 'firecrawl' } });
   });
 
   it('does not send the marker to revision pack synthesis', async () => {

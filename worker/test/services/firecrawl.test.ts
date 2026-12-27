@@ -66,6 +66,18 @@ describe('Firecrawl v2 page crawler', () => {
     });
   });
 
+  it.each([
+    ['no page data', {}],
+    ['no markdown', { data: { metadata: { statusCode: 200 } } }],
+    ['blank markdown', { data: { markdown: ' \n\t' } }],
+  ])('maps a successful envelope with %s to an unread page', async (_name, body) => {
+    const { crawler } = harness(() => json({ success: true, ...body }));
+
+    await expect(crawler.scrape('https://brightmarket.example/privacy', { signal: live() })).resolves.toEqual({
+      success: false, content: '', statusCode: 200, error: 'Page retrieval returned no readable content',
+    });
+  });
+
   it('maps a non-JSON body to a generic retrieval failure', async () => {
     const { crawler } = harness(() => new Response('<html>not json</html>', { status: 200 }));
 
