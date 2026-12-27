@@ -238,12 +238,15 @@ components:
         privacyPolicyUrl:
           type: string
           format: uri
+          description: Public http or https link. Links containing a username or password are refused.
         websiteUrl:
           type: string
           format: uri
+          description: Public http or https link. Links containing a username or password are refused.
         termsOfServiceUrl:
           type: string
           format: uri
+          description: Public http or https link. Links containing a username or password are refused.
         optInKeywords:
           type: array
           items:

@@ -25,3 +25,31 @@ describe('campaign input array bounds', () => {
     expect(result.error?.issues.map((issue) => issue.message)).toEqual(['Maximum 50 keywords']);
   });
 });
+
+const linkFields = ['privacyPolicyUrl', 'websiteUrl', 'termsOfServiceUrl'] as const;
+
+describe('campaign input links', () => {
+  it.each(linkFields)('refuses a %s with a username or password, without repeating it', (field) => {
+    for (const link of [
+      'https://synthetic-user:synthetic-pass@example.com/policy',
+      'https://synthetic-user@example.com/policy',
+      'https://:synthetic-pass@example.com/policy',
+      'http:synthetic-user:synthetic-pass@example.com',
+    ]) {
+      const result = campaignInputSchema.safeParse({ ...goodCampaign, [field]: link });
+      expect(result.error?.issues).toMatchObject([{ path: [field], message: 'URL must not contain a username or password' }]);
+      expect(JSON.stringify(result.error?.issues)).not.toContain('synthetic-');
+    }
+  });
+
+  it.each(linkFields)('accepts a %s with an @ outside the login part', (field) => {
+    for (const link of ['https://example.com/@brand/policy', 'https://example.com/policy?contact=help@example.com']) {
+      expect(campaignInputSchema.safeParse({ ...goodCampaign, [field]: link }).success).toBe(true);
+    }
+  });
+
+  it('reports a link that is not a URL as invalid only', () => {
+    const result = campaignInputSchema.safeParse({ ...goodCampaign, websiteUrl: 'not a link' });
+    expect(result.error?.issues.map((issue) => issue.message)).not.toContain('URL must not contain a username or password');
+  });
+});
