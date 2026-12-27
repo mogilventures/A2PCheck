@@ -103,8 +103,10 @@ describe('Checks that did not finish', () => {
   ])('does not judge a policy page that returned HTTP %i as if it were the policy', async (statusCode, expected, incomplete) => {
     const pageText = 'Synthetic error page text';
     const requests: string[] = [];
+    const systemPrompts: string[] = [];
     const gateway: AiGateway = { complete: async (request) => {
       requests.push(request.messages[1].content);
+      systemPrompts.push(request.messages[0].content);
       return passing.complete(request);
     } };
     const crawler = createFirecrawlCrawler('synthetic-key', async () => Response.json({
@@ -115,6 +117,8 @@ describe('Checks that did not finish', () => {
     expect(fieldOf(result, 'termsOfService')).toMatchObject({ ...expected, evidence: { source: 'firecrawl' } });
     expect(incompleteFields(result).sort()).toEqual(incomplete);
     expect(requests.some((content) => content.includes(pageText))).toBe(false);
+    expect(systemPrompts).toHaveLength(6);
+    expect(systemPrompts.some((prompt) => /Analyze (a privacy policy|terms of service)/.test(prompt))).toBe(false);
   });
 
   it('does not send the marker to revision pack synthesis', async () => {

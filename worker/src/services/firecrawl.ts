@@ -121,7 +121,7 @@ async function scrapeUrl(
       success: z.boolean(),
       data: z.object({
         markdown: z.string().optional(),
-        metadata: z.object({ statusCode: z.number().optional() }).optional().catch(undefined),
+        metadata: z.object({ statusCode: z.int().optional() }).optional().catch(undefined),
       }).optional(),
     }).safeParse(await response.json());
 

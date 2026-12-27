@@ -92,6 +92,7 @@ describe('Firecrawl v2 page crawler', () => {
     ['no metadata', {}],
     ['metadata without a status', { metadata: { title: 'Privacy' } }],
     ['an unusable status', { metadata: { statusCode: 'unknown' } }],
+    ['a fractional status', { metadata: { statusCode: 404.5 } }],
     ['null metadata', { metadata: null }],
     ['a redirect status', { metadata: { statusCode: 301 } }],
   ])('still reads a page that came with %s', async (_name, extra) => {
