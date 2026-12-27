@@ -1,6 +1,15 @@
 import * as z from 'zod';
 import { VALID_USE_CASES } from '../utils/useCases';
 
+function hasUsernameOrPassword(value: string): boolean {
+  try {
+    const { username, password } = new URL(value);
+    return username !== '' || password !== '';
+  } catch {
+    return false;
+  }
+}
+
 const urlSchema = z
   .string()
   .url('Must be a valid URL')
@@ -16,6 +25,7 @@ const urlSchema = z
     },
     { message: 'URL must use http or https' }
   )
+  .refine((value) => !hasUsernameOrPassword(value), { message: 'URL must not contain a username or password' })
   .optional();
 
 const keywordsSchema = z.array(z.string()).max(50, 'Maximum 50 keywords').optional();
