@@ -85,6 +85,11 @@ describe('scanContentFlags', () => {
     'Pay at t.co/abc123',
     'Email help@example.com or visit example.com/help',
     'Your page: example.com/[code]',
+    'Visit www.example.us',
+    'Visit example.com.Reply STOP to unsubscribe',
+    'Use code SAVE-20 at bl.ink/sale',
+    'Visit café.com today',
+    'BROWSE EXAMPLE.US/SALE',
   ])('warns about an undeclared link in "%s"', (message) => {
     expect(linkWarnings(message)).toHaveLength(1);
   });
@@ -107,6 +112,13 @@ describe('scanContentFlags', () => {
     'Email first.last@mail.example.com for help',
     'Email first.last@my-store.example.com/billing for help',
     'Email sales.com@example.net for help',
+    'Contact help@xn--caf-dma.com for support.',
+    'Email help@my--store.com for returns.',
+    'Email www.sales@example.com for help.',
+    'Email sales.com+vip@example.net for help',
+    'Email josé.com@example.net for help',
+    'Offer ends today.US/Canada only.',
+    'Reply STOP to opt out.Ts/Cs apply.',
     'U.S./Canada only, e.g. Boston',
     'Hi [Name], your code is 482913...',
     'Visit our website to learn more',
@@ -121,7 +133,7 @@ describe('scanContentFlags', () => {
 
   it('checks very long messages quickly', () => {
     const startedAt = performance.now();
-    for (const unit of ['a', 'ab.', 'a-', 'www', 'x@', '-a.']) linkWarnings(unit.repeat(100_000));
+    for (const unit of ['a', 'ab.', 'a-', 'www', 'x@', '-a.', 'a--b.', '--', '..', 'a.com@']) linkWarnings(unit.repeat(100_000));
     expect(performance.now() - startedAt).toBeLessThan(1000);
   });
 });
