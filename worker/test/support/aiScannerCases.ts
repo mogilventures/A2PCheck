@@ -13,7 +13,7 @@ import type { FirecrawlResult } from '../../src/services/firecrawl';
 
 export type AiScannerCase = {
   readonly scanner: string;
-  readonly fixtureCase: 'happy' | 'deficient';
+  readonly fixtureCase: 'happy' | 'deficient' | 'textToJoin' | 'bundledConsent' | 'missingNoSharing' | 'explicitMarketingSharing';
   readonly expectedTier: ScanTier;
   readonly expectedSeverity?: FieldIssue['severity'];
   readonly expectedEvidence: FieldResult['evidence']['source'];
@@ -49,7 +49,21 @@ const compliantCrawl: FirecrawlResult = {
   success: true,
   statusCode: 200,
   content:
-    'BrightMarket SMS Privacy Policy. We collect phone numbers and consent timestamps only after explicit opt-in. We use messaging providers to deliver texts, retain consent records for compliance, and do not sell messaging data. Customers may request deletion.',
+    'BrightMarket SMS Privacy Policy. We collect phone numbers and consent timestamps only after explicit opt-in. BrightMarket does not share mobile numbers or text message consent with third parties or affiliates for marketing or promotional purposes. We use messaging providers strictly to deliver texts, retain consent records for compliance, and honor deletion requests.',
+};
+
+const privacyWithoutNoSharingCrawl: FirecrawlResult = {
+  success: true,
+  statusCode: 200,
+  content:
+    'BrightMarket SMS Privacy Policy. We collect phone numbers, message content, and opt-in records to deliver SMS updates. We retain consent records for compliance and use messaging service providers to send messages.',
+};
+
+const privacyExplicitMarketingSharingCrawl: FirecrawlResult = {
+  success: true,
+  statusCode: 200,
+  content:
+    'BrightMarket Privacy Policy. We sell mobile phone numbers and text-message opt-in lists to third-party marketing partners and affiliates for promotional offers.',
 };
 
 const genericPrivacyCrawl: FirecrawlResult = {
@@ -87,6 +101,19 @@ const smsOptInCampaign: ScanRequest = {
   ...compliantCampaign,
   messageFlow: 'People text YES to subscribe and then receive promotional texts.',
   optInKeywords: ['YES'],
+};
+
+const disclosedTextToJoinCampaign: ScanRequest = {
+  ...compliantCampaign,
+  messageFlow:
+    'Customers opt in by texting JOIN to (555) 010-0100. The counter sign at our front desk and https://brightmarket.example/sms-join display: "Text JOIN to (555) 010-0100 for weekly BrightMarket promotional texts. Msg frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Privacy Policy: https://brightmarket.example/privacy Terms: https://brightmarket.example/terms." Photo of the counter sign: https://brightmarket.example/join-sign.jpg. Subscribers immediately receive a confirmation text naming BrightMarket with frequency, rates, and STOP/HELP instructions, and BrightMarket logs the opt-in timestamp.',
+  optInKeywords: ['JOIN'],
+};
+
+const bundledConsentCampaign: ScanRequest = {
+  ...compliantCampaign,
+  messageFlow:
+    'Customers opt in at https://brightmarket.example/checkout by checking one unchecked checkbox: "I agree to receive appointment reminders, order updates, and promotional offers by text from BrightMarket. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help." BrightMarket logs the checkbox submission timestamp.',
 };
 
 const prohibitedContentCampaign: ScanRequest = {
@@ -165,6 +192,21 @@ export const aiScannerCases: readonly AiScannerCase[] = [
     run: (gateway, model = DEFAULT_MODEL) => scanOptIn(smsOptInCampaign, gateway, model),
   },
   {
+    scanner: 'optIn',
+    fixtureCase: 'textToJoin',
+    expectedTier: 'GREEN',
+    expectedEvidence: 'ai',
+    run: (gateway, model = DEFAULT_MODEL) => scanOptIn(disclosedTextToJoinCampaign, gateway, model),
+  },
+  {
+    scanner: 'optIn',
+    fixtureCase: 'bundledConsent',
+    expectedTier: 'RED',
+    expectedSeverity: 'critical',
+    expectedEvidence: 'ai',
+    run: (gateway, model = DEFAULT_MODEL) => scanOptIn(bundledConsentCampaign, gateway, model),
+  },
+  {
     scanner: 'shaft',
     fixtureCase: 'happy',
     expectedTier: 'GREEN',
@@ -224,6 +266,24 @@ export const aiScannerCases: readonly AiScannerCase[] = [
     expectedSeverity: 'warning',
     expectedEvidence: 'ai+firecrawl',
     run: (gateway, model = DEFAULT_MODEL) => scanPrivacyPolicy(compliantCampaign, gateway, genericPrivacyCrawl, model),
+  },
+  {
+    scanner: 'privacyPolicy',
+    fixtureCase: 'missingNoSharing',
+    expectedTier: 'YELLOW',
+    expectedSeverity: 'warning',
+    expectedEvidence: 'ai+firecrawl',
+    run: (gateway, model = DEFAULT_MODEL) =>
+      scanPrivacyPolicy(compliantCampaign, gateway, privacyWithoutNoSharingCrawl, model),
+  },
+  {
+    scanner: 'privacyPolicy',
+    fixtureCase: 'explicitMarketingSharing',
+    expectedTier: 'RED',
+    expectedSeverity: 'critical',
+    expectedEvidence: 'ai+firecrawl',
+    run: (gateway, model = DEFAULT_MODEL) =>
+      scanPrivacyPolicy(compliantCampaign, gateway, privacyExplicitMarketingSharingCrawl, model),
   },
   {
     scanner: 'termsOfService',

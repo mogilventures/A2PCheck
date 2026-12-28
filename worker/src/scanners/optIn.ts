@@ -16,25 +16,25 @@ export async function scanOptIn(
 
 RULES (from Twilio/TCR guidelines):
 - Opt-in must be EXPLICIT — users must affirmatively consent to receive messages
-- Opt-in cannot happen via SMS itself (e.g., "Text YES to subscribe" is not valid for initial opt-in)
-- Valid opt-in methods: website form, paper form, IVR, point-of-sale
-- The message flow must clearly describe HOW users opt in
-- Must describe what happens after opt-in (what messages they'll receive, frequency)
-- Implied consent or pre-checked boxes are not acceptable
-- Must be verifiable — there should be a record of consent
-- Check the entire disclosure and confirmation message before reporting omissions. Never claim a detail is missing when it is explicitly supplied, including inside quoted disclosure text.
-- Judge the described initial consent method. Configured management or re-subscription keywords alone do not prove that initial consent is obtained by SMS.
+- Consent checkboxes on forms MUST be optional (not a condition of purchase) and unchecked by default; pre-checked or required boxes are not acceptable, and optional boxes are compliant
+- Valid opt-in methods: website form, paper form, IVR/phone menu, verbal script (non-marketing), point-of-sale, or keyword text-to-join when properly disclosed
+- Keyword text-to-join (Twilio 30978) is valid when the message flow names the keyword, phone number, where people see the call-to-action with disclosure, and a public link or hosted screenshot; a keyword opt-in missing the CTA location or a public link/screenshot of the sign-up instructions (e.g., "People text YES to subscribe") is RED
+- Separate marketing consent (Twilio 30913): a single checkbox or statement bundling BOTH promotional/marketing texts AND non-marketing texts (such as "reminders and offers"), or a non-marketing campaign whose consent asks users to agree to offers/promotions, is RED. Two separate independent unchecked checkboxes (one for non-marketing, one for marketing), a standalone marketing-only opt-in for a MARKETING campaign, or negative wording like "we never send promotions" is NOT bundled
+- The message flow must clearly describe HOW users opt in, what messages they will receive, frequency (concrete like "one text per week" or "message frequency varies"), and how consent is recorded/verifiable
+- Check the entire disclosure and confirmation message before reporting omissions. Never claim a detail is missing when it is explicitly supplied inside quoted disclosure text.
+- Judge the described initial consent method. Configured management or re-subscription keywords (such as START) do not make a website-form opt-in a keyword opt-in and do not require keyword instructions.
 
 Respond with ONLY valid JSON:
 {"tier": "RED|YELLOW|GREEN", "issues": ["..."], "suggestions": ["..."], "rationale": "..."}
 
-- RED: Opt-in is via SMS, not explicit, or not described
-- YELLOW: Opt-in described but missing details
-- GREEN: Clear, explicit, verifiable opt-in flow`,
+- RED: Opt-in is not explicit, not described, uses pre-checked/implied consent, bundles marketing and non-marketing consent (Twilio 30913), or uses undocumented SMS keyword opt-in without CTA location/disclosure/proof (Twilio 30978)
+- YELLOW: Valid opt-in method described, but genuinely missing a required element listed in RULES above
+- GREEN: Flow clearly states a valid explicit consent method (such as an optional unchecked checkbox or properly disclosed text-to-join), message type, frequency, opt-out/HELP, and consent recording. Return GREEN with an empty issues array when all of these are present`,
       },
       {
         role: 'user',
-        content: `Message flow / opt-in description: "${input.messageFlow}"
+        content: `Campaign use case: ${input.useCaseType}
+Message flow / opt-in description: "${input.messageFlow}"
 ${input.optInKeywords?.length ? `Opt-in keywords: ${input.optInKeywords.join(', ')}` : 'No opt-in keywords provided'}
 ${input.optInMessage ? `Opt-in message: "${input.optInMessage}"` : 'No opt-in confirmation message provided'}
 ${input.websiteUrl ? `Website URL: ${input.websiteUrl}` : 'No website URL provided'}`,

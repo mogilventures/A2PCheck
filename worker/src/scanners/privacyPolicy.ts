@@ -27,7 +27,7 @@ export async function scanPrivacyPolicy(
       field: 'privacyPolicy',
       displayName: 'Privacy Policy',
       tier: 'YELLOW',
-      rationale: 'No privacy policy URL provided. While not strictly required, providing one strengthens your campaign.',
+      rationale: 'No privacy policy URL provided. Twilio requires a public privacy policy URL on A2P 10DLC campaigns (error 30933).',
       issues: [{ severity: 'warning', message: 'No privacy policy URL provided' }],
       suggestions: [
         {
@@ -77,13 +77,13 @@ export async function scanPrivacyPolicy(
         content: `You are an A2P 10DLC campaign compliance expert. Analyze a privacy policy page for SMS/messaging compliance.
 
 RULES:
-- Privacy policy should mention SMS, text messaging, or mobile messaging data collection
-- Should describe how messaging-related data (phone numbers, message content, opt-in records) is handled
-- Should mention sharing of data with third parties (especially messaging service providers)
-- Should cover data retention policies
-- A generic privacy policy that doesn't mention messaging at all = YELLOW, even when it is short. Missing messaging details alone are not a RED condition.
+- RED (takes precedence over all YELLOW/omission/generic-policy rules below): a policy that explicitly states mobile numbers, phone numbers, or SMS/text-message consent may be shared with or sold to third parties or affiliates for marketing or promotional purposes (Twilio error 30932) is ALWAYS RED, even if it is short or omits other messaging details
+- Privacy policy must mention SMS, text messaging, or mobile messaging data collection
+- Must explicitly state that mobile numbers and text-message consent are NOT shared with third parties or affiliates for marketing or promotional purposes (Twilio error 30932). A policy that omits this no-sharing statement (without explicitly permitting marketing sharing) cannot be GREEN — return YELLOW
+- Should describe how messaging-related data (phone numbers, message content, opt-in records) is handled and retained
+- A generic privacy policy that does not mention messaging at all AND does not permit sharing mobile data for marketing = YELLOW, even when it is short. Omissions alone are YELLOW, not RED.
 - Do not infer that the page is missing or the content is truncated from its character count. HTTP/crawl failures are checked separately.
-- A privacy policy that explicitly covers messaging data = GREEN
+- GREEN: explicitly covers SMS/messaging data AND states that mobile numbers and text-message consent are not shared with third parties or affiliates for marketing or promotional purposes
 
 Respond with ONLY valid JSON:
 {"tier": "RED|YELLOW|GREEN", "issues": ["..."], "suggestions": ["..."], "rationale": "..."}`,

@@ -93,7 +93,7 @@ for the others. An interrupted process may leave only its aggregate console log.
 
 ## Selection and release gates
 
-- At least 16/16 semantic cases and 16/16 first-attempt schema-valid responses;
+- All registered semantic cases and all first-attempt schema-valid responses;
   no deficient case GREEN; no retries or unexpected hosting.
 - Both Quick fixtures complete with all 10 deduplicated fields (URL and AI sample-message
   checks merge into one), all five valid AI completions,

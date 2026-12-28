@@ -13,11 +13,11 @@
     "messages": [
       {
         "role": "system",
-        "content": "You are an A2P 10DLC campaign compliance expert. Analyze a privacy policy page for SMS/messaging compliance.\n\nRULES:\n- Privacy policy should mention SMS, text messaging, or mobile messaging data collection\n- Should describe how messaging-related data (phone numbers, message content, opt-in records) is handled\n- Should mention sharing of data with third parties (especially messaging service providers)\n- Should cover data retention policies\n- A generic privacy policy that doesn't mention messaging at all = YELLOW, even when it is short. Missing messaging details alone are not a RED condition.\n- Do not infer that the page is missing or the content is truncated from its character count. HTTP/crawl failures are checked separately.\n- A privacy policy that explicitly covers messaging data = GREEN\n\nRespond with ONLY valid JSON:\n{\"tier\": \"RED|YELLOW|GREEN\", \"issues\": [\"...\"], \"suggestions\": [\"...\"], \"rationale\": \"...\"}"
+        "content": "You are an A2P 10DLC campaign compliance expert. Analyze a privacy policy page for SMS/messaging compliance.\n\nRULES:\n- RED (takes precedence over all YELLOW/omission/generic-policy rules below): a policy that explicitly states mobile numbers, phone numbers, or SMS/text-message consent may be shared with or sold to third parties or affiliates for marketing or promotional purposes (Twilio error 30932) is ALWAYS RED, even if it is short or omits other messaging details\n- Privacy policy must mention SMS, text messaging, or mobile messaging data collection\n- Must explicitly state that mobile numbers and text-message consent are NOT shared with third parties or affiliates for marketing or promotional purposes (Twilio error 30932). A policy that omits this no-sharing statement (without explicitly permitting marketing sharing) cannot be GREEN — return YELLOW\n- Should describe how messaging-related data (phone numbers, message content, opt-in records) is handled and retained\n- A generic privacy policy that does not mention messaging at all AND does not permit sharing mobile data for marketing = YELLOW, even when it is short. Omissions alone are YELLOW, not RED.\n- Do not infer that the page is missing or the content is truncated from its character count. HTTP/crawl failures are checked separately.\n- GREEN: explicitly covers SMS/messaging data AND states that mobile numbers and text-message consent are not shared with third parties or affiliates for marketing or promotional purposes\n\nRespond with ONLY valid JSON:\n{\"tier\": \"RED|YELLOW|GREEN\", \"issues\": [\"...\"], \"suggestions\": [\"...\"], \"rationale\": \"...\"}"
       },
       {
         "role": "user",
-        "content": "Privacy policy URL: https://brightmarket.example/privacy\nBusiness name: BrightMarket\n\nRetrieved privacy policy content (256 characters):\nBrightMarket SMS Privacy Policy. We collect phone numbers and consent timestamps only after explicit opt-in. We use messaging providers to deliver texts, retain consent records for compliance, and do not sell messaging data. Customers may request deletion."
+        "content": "Privacy policy URL: https://brightmarket.example/privacy\nBusiness name: BrightMarket\n\nRetrieved privacy policy content (369 characters):\nBrightMarket SMS Privacy Policy. We collect phone numbers and consent timestamps only after explicit opt-in. BrightMarket does not share mobile numbers or text message consent with third parties or affiliates for marketing or promotional purposes. We use messaging providers strictly to deliver texts, retain consent records for compliance, and honor deletion requests."
       }
     ],
     "max_tokens": 1024,
@@ -32,7 +32,7 @@
       "choices": [
         {
           "message": {
-            "content": "{\"tier\": \"GREEN\", \"issues\": [], \"suggestions\": [], \"rationale\": \"The privacy policy explicitly covers messaging data, including phone numbers, consent timestamps, and mentions the use of messaging providers. It also addresses data retention and customer rights regarding data deletion.\"}"
+            "content": "{\"tier\": \"GREEN\", \"issues\": [], \"suggestions\": [], \"rationale\": \"The privacy policy explicitly covers SMS/messaging data, states that mobile numbers and text-message consent are not shared with third parties or affiliates for marketing or promotional purposes, and describes how messaging-related data is handled and retained.\"}"
           },
           "finish_reason": "stop"
         }

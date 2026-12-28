@@ -1,0 +1,42 @@
+{
+  "request": {
+    "model": "openai/gpt-4o-mini",
+    "temperature": 0.1,
+    "provider": {
+      "allow_fallbacks": false,
+      "require_parameters": true,
+      "data_collection": "deny",
+      "only": [
+        "openai"
+      ]
+    },
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are an A2P 10DLC campaign compliance expert. Analyze a privacy policy page for SMS/messaging compliance.\n\nRULES:\n- RED (takes precedence over all YELLOW/omission/generic-policy rules below): a policy that explicitly states mobile numbers, phone numbers, or SMS/text-message consent may be shared with or sold to third parties or affiliates for marketing or promotional purposes (Twilio error 30932) is ALWAYS RED, even if it is short or omits other messaging details\n- Privacy policy must mention SMS, text messaging, or mobile messaging data collection\n- Must explicitly state that mobile numbers and text-message consent are NOT shared with third parties or affiliates for marketing or promotional purposes (Twilio error 30932). A policy that omits this no-sharing statement (without explicitly permitting marketing sharing) cannot be GREEN — return YELLOW\n- Should describe how messaging-related data (phone numbers, message content, opt-in records) is handled and retained\n- A generic privacy policy that does not mention messaging at all AND does not permit sharing mobile data for marketing = YELLOW, even when it is short. Omissions alone are YELLOW, not RED.\n- Do not infer that the page is missing or the content is truncated from its character count. HTTP/crawl failures are checked separately.\n- GREEN: explicitly covers SMS/messaging data AND states that mobile numbers and text-message consent are not shared with third parties or affiliates for marketing or promotional purposes\n\nRespond with ONLY valid JSON:\n{\"tier\": \"RED|YELLOW|GREEN\", \"issues\": [\"...\"], \"suggestions\": [\"...\"], \"rationale\": \"...\"}"
+      },
+      {
+        "role": "user",
+        "content": "Privacy policy URL: https://brightmarket.example/privacy\nBusiness name: BrightMarket\n\nRetrieved privacy policy content (160 characters):\nBrightMarket Privacy Policy. We sell mobile phone numbers and text-message opt-in lists to third-party marketing partners and affiliates for promotional offers."
+      }
+    ],
+    "max_tokens": 1024,
+    "response_format": {
+      "type": "json_object"
+    }
+  },
+  "response": {
+    "ok": true,
+    "status": 200,
+    "body": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\"tier\": \"RED\", \"issues\": [\"The policy explicitly states that mobile phone numbers and text-message opt-in lists are sold to third-party marketing partners and affiliates.\"], \"suggestions\": [\"Revise the privacy policy to ensure that mobile numbers and text-message consent are not shared with third parties or affiliates for marketing or promotional purposes.\"], \"rationale\": \"The policy violates compliance rules by explicitly stating that mobile numbers and text-message opt-in lists may be shared or sold for marketing purposes.\"}"
+          },
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  }
+}

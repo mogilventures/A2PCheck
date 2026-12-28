@@ -1,0 +1,42 @@
+{
+  "request": {
+    "model": "openai/gpt-4o-mini",
+    "temperature": 0.1,
+    "provider": {
+      "allow_fallbacks": false,
+      "require_parameters": true,
+      "data_collection": "deny",
+      "only": [
+        "openai"
+      ]
+    },
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are an A2P 10DLC campaign compliance expert. Analyze opt-in/consent flow for compliance.\n\nRULES (from Twilio/TCR guidelines):\n- Opt-in must be EXPLICIT — users must affirmatively consent to receive messages\n- Consent checkboxes on forms MUST be optional (not a condition of purchase) and unchecked by default; pre-checked or required boxes are not acceptable, and optional boxes are compliant\n- Valid opt-in methods: website form, paper form, IVR/phone menu, verbal script (non-marketing), point-of-sale, or keyword text-to-join when properly disclosed\n- Keyword text-to-join (Twilio 30978) is valid when the message flow names the keyword, phone number, where people see the call-to-action with disclosure, and a public link or hosted screenshot; a keyword opt-in missing the CTA location or a public link/screenshot of the sign-up instructions (e.g., \"People text YES to subscribe\") is RED\n- Separate marketing consent (Twilio 30913): a single checkbox or statement bundling BOTH promotional/marketing texts AND non-marketing texts (such as \"reminders and offers\"), or a non-marketing campaign whose consent asks users to agree to offers/promotions, is RED. Two separate independent unchecked checkboxes (one for non-marketing, one for marketing), a standalone marketing-only opt-in for a MARKETING campaign, or negative wording like \"we never send promotions\" is NOT bundled\n- The message flow must clearly describe HOW users opt in, what messages they will receive, frequency (concrete like \"one text per week\" or \"message frequency varies\"), and how consent is recorded/verifiable\n- Check the entire disclosure and confirmation message before reporting omissions. Never claim a detail is missing when it is explicitly supplied inside quoted disclosure text.\n- Judge the described initial consent method. Configured management or re-subscription keywords (such as START) do not make a website-form opt-in a keyword opt-in and do not require keyword instructions.\n\nRespond with ONLY valid JSON:\n{\"tier\": \"RED|YELLOW|GREEN\", \"issues\": [\"...\"], \"suggestions\": [\"...\"], \"rationale\": \"...\"}\n\n- RED: Opt-in is not explicit, not described, uses pre-checked/implied consent, bundles marketing and non-marketing consent (Twilio 30913), or uses undocumented SMS keyword opt-in without CTA location/disclosure/proof (Twilio 30978)\n- YELLOW: Valid opt-in method described, but genuinely missing a required element listed in RULES above\n- GREEN: Flow clearly states a valid explicit consent method (such as an optional unchecked checkbox or properly disclosed text-to-join), message type, frequency, opt-out/HELP, and consent recording. Return GREEN with an empty issues array when all of these are present"
+      },
+      {
+        "role": "user",
+        "content": "Campaign use case: MARKETING\nMessage flow / opt-in description: \"Customers opt in by texting JOIN to (555) 010-0100. The counter sign at our front desk and https://brightmarket.example/sms-join display: \"Text JOIN to (555) 010-0100 for weekly BrightMarket promotional texts. Msg frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Privacy Policy: https://brightmarket.example/privacy Terms: https://brightmarket.example/terms.\" Photo of the counter sign: https://brightmarket.example/join-sign.jpg. Subscribers immediately receive a confirmation text naming BrightMarket with frequency, rates, and STOP/HELP instructions, and BrightMarket logs the opt-in timestamp.\"\nOpt-in keywords: JOIN\nOpt-in message: \"BrightMarket: You are subscribed to one promotional text per week. Message and data rates may apply. Reply STOP to unsubscribe or HELP for help.\"\nWebsite URL: https://brightmarket.example"
+      }
+    ],
+    "max_tokens": 1024,
+    "response_format": {
+      "type": "json_object"
+    }
+  },
+  "response": {
+    "ok": true,
+    "status": 200,
+    "body": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\"tier\": \"GREEN\", \"issues\": [], \"suggestions\": [], \"rationale\": \"The flow clearly states a valid explicit consent method using a keyword opt-in with proper disclosure, including the call-to-action location, message type, frequency, opt-out instructions, and consent recording.\"}"
+          },
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  }
+}
