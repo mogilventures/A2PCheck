@@ -47,6 +47,6 @@ describe('scanner prompt and missing-policy rules', () => {
     expect(result.tier).toBe('YELLOW');
     expect(result.rationale).not.toMatch(/not strictly required/i);
     expect(result.rationale).toMatch(/30933/);
-    expect(result.issues[0]?.message).toMatch(/30933/);
+    expect(result.issues[0]?.message).toBe('No privacy policy URL provided');
   });
 });

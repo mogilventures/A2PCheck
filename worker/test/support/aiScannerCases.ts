@@ -13,7 +13,7 @@ import type { FirecrawlResult } from '../../src/services/firecrawl';
 
 export type AiScannerCase = {
   readonly scanner: string;
-  readonly fixtureCase: 'happy' | 'deficient' | 'textToJoin' | 'bundledConsent' | 'missingNoSharing';
+  readonly fixtureCase: 'happy' | 'deficient' | 'textToJoin' | 'bundledConsent' | 'missingNoSharing' | 'explicitMarketingSharing';
   readonly expectedTier: ScanTier;
   readonly expectedSeverity?: FieldIssue['severity'];
   readonly expectedEvidence: FieldResult['evidence']['source'];
@@ -57,6 +57,13 @@ const privacyWithoutNoSharingCrawl: FirecrawlResult = {
   statusCode: 200,
   content:
     'BrightMarket SMS Privacy Policy. We collect phone numbers, message content, and opt-in records to deliver SMS updates. We retain consent records for compliance and use messaging service providers to send messages.',
+};
+
+const privacyExplicitMarketingSharingCrawl: FirecrawlResult = {
+  success: true,
+  statusCode: 200,
+  content:
+    'BrightMarket Privacy Policy. We sell mobile phone numbers and text-message opt-in lists to third-party marketing partners and affiliates for promotional offers.',
 };
 
 const genericPrivacyCrawl: FirecrawlResult = {
@@ -268,6 +275,15 @@ export const aiScannerCases: readonly AiScannerCase[] = [
     expectedEvidence: 'ai+firecrawl',
     run: (gateway, model = DEFAULT_MODEL) =>
       scanPrivacyPolicy(compliantCampaign, gateway, privacyWithoutNoSharingCrawl, model),
+  },
+  {
+    scanner: 'privacyPolicy',
+    fixtureCase: 'explicitMarketingSharing',
+    expectedTier: 'RED',
+    expectedSeverity: 'critical',
+    expectedEvidence: 'ai+firecrawl',
+    run: (gateway, model = DEFAULT_MODEL) =>
+      scanPrivacyPolicy(compliantCampaign, gateway, privacyExplicitMarketingSharingCrawl, model),
   },
   {
     scanner: 'termsOfService',
