@@ -55,14 +55,14 @@ const malformedEnvelope: AiGatewayResponse = {
 };
 
 describe('AI fixture recording collection', () => {
-  it('collects all 16 validated exchanges before exposing the write set', async () => {
+  it('collects all validated exchanges before exposing the write set', async () => {
     const gateway = new SequenceAiGateway(aiScannerCases.map((_scannerCase, index) => validResponse(index)));
 
     const pendingWrites = await collectValidatedAiFixtures(gateway, aiScannerCases);
 
-    expect(pendingWrites).toHaveLength(16);
+    expect(pendingWrites).toHaveLength(aiScannerCases.length);
     expect(pendingWrites.every(({ exchange }) => exchange.response.status === 201)).toBe(true);
-    expect(gateway.requests).toHaveLength(16);
+    expect(gateway.requests).toHaveLength(aiScannerCases.length);
   });
 
   it('refuses to record a valid retry as if it were a first-attempt success', async () => {
@@ -71,9 +71,9 @@ describe('AI fixture recording collection', () => {
   });
 
   it('rejects without exposing a partial write set when the final provider exchange is invalid', async () => {
-    const firstFifteen = aiScannerCases.slice(0, 15).map((_scannerCase, index) => validResponse(index));
+    const preceding = aiScannerCases.slice(0, -1).map((_scannerCase, index) => validResponse(index));
     const gateway = new SequenceAiGateway([
-      ...firstFifteen,
+      ...preceding,
       malformedEnvelope,
       malformedEnvelope,
     ]);
@@ -81,6 +81,6 @@ describe('AI fixture recording collection', () => {
     await expect(collectValidatedAiFixtures(gateway, aiScannerCases)).rejects.toThrow(
       /produced 0 valid exchanges/
     );
-    expect(gateway.requests).toHaveLength(17);
+    expect(gateway.requests).toHaveLength(aiScannerCases.length + 1);
   });
 });

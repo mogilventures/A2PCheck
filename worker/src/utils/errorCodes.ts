@@ -8,9 +8,9 @@ export interface ErrorCodeMapping {
 export const TWILIO_ERROR_CODES: Record<string, ErrorCodeMapping> = {
   '30882': {
     code: '30882',
-    category: 'Terms & Conditions Violation',
-    description: 'Campaign violates Twilio general Terms & Conditions',
-    remediable: false,
+    category: 'Invalid Terms and Conditions URL',
+    description: "Terms and Conditions link doesn't open a Terms and Conditions page",
+    remediable: true,
   },
   '30883': {
     code: '30883',
